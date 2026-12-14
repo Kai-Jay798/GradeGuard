@@ -1,0 +1,76 @@
+package com.grade.controller;
+
+import com.grade.model.Admin;
+import com.grade.model.Student;
+import com.grade.model.Teacher;
+import com.grade.service.AdminService;
+import com.grade.service.StudentService;
+import com.grade.service.TeacherService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+
+import javax.servlet.http.HttpSession;
+
+/**
+ * 登录控制器
+ * 处理三端（学生/教师/管理员）统一登录认证
+ */
+@Controller
+public class LoginController {
+
+    @Autowired
+    private StudentService studentService;
+
+    @Autowired
+    private TeacherService teacherService;
+
+    @Autowired
+    private AdminService adminService;
+
+    @GetMapping("/login")
+    public String loginPage() {
+        return "login";
+    }
+
+    @PostMapping("/login")
+    public String login(@RequestParam("username") String username,
+                        @RequestParam("password") String password,
+                        @RequestParam("role") String role,
+                        HttpSession session,
+                        Model model) {
+        if ("student".equals(role)) {
+            Student student = studentService.login(username, password);
+            if (student != null) {
+                session.setAttribute("LOGIN_USER", student);
+                session.setAttribute("ROLE", "student");
+                return "redirect:/student/grades";
+            }
+        } else if ("teacher".equals(role)) {
+            Teacher teacher = teacherService.login(username, password);
+            if (teacher != null) {
+                session.setAttribute("LOGIN_USER", teacher);
+                session.setAttribute("ROLE", "teacher");
+                return "redirect:/teacher/courses";
+            }
+        } else if ("admin".equals(role)) {
+            Admin admin = adminService.login(username, password);
+            if (admin != null) {
+                session.setAttribute("LOGIN_USER", admin);
+                session.setAttribute("ROLE", "admin");
+                return "redirect:/admin/dashboard";
+            }
+        }
+        model.addAttribute("error", "用户名或密码错误");
+        return "login";
+    }
+
+    @GetMapping("/logout")
+    public String logout(HttpSession session) {
+        session.invalidate();
+        return "redirect:/login";
+    }
+}
