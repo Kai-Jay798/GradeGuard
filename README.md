@@ -2,7 +2,17 @@
 
 项目基于原学生成绩管理系统。开发版使用数据库 `grade_guard` 和本机地址 `http://127.0.0.1:8081/grade-guard/login`。原成绩系统使用的数据库名为 `grade_system`，运行在 8080 端口。
 
-## 首次准备数据库
+## 在这台电脑上使用
+
+1. 双击 `Start-Local.cmd`。它会启动本机 MySQL 8.4 和 Tomcat 9。首次打开页面可能需要约 30 秒。保留运行窗口即可。
+2. 打开 `http://127.0.0.1:8081/grade-guard/login`，切换到“管理员”。本机专用演示账号和密码保存在 `.runtime\本机演示登录.txt`。
+3. 登录后点击“系统概览”右上角的“访问日志”。双击 `Stop-Local.cmd` 可依次关闭新版网页与数据库。下次开机后双击 `Start-Local.cmd` 即可重新运行。
+
+本机实例只监听回环地址。MySQL 端口为 13317，数据目录为 `.runtime\mysql\data`。如需重新编译，先停止新版，再在项目目录的 PowerShell 中运行 `.\Start-GradeGuard.ps1 -Local -Build`。
+
+`.runtime` 保存本机数据库、账号配置及运行文件，已由 Git 忽略。请在提交课设源码时排除整个 `.runtime` 目录。
+
+## 在其他环境首次准备数据库
 
 启动本机 MySQL 8.4。在 GradeGuard 文件夹打开 PowerShell，执行以下命令。按提示输入有建库权限的 MySQL 用户名和密码。
 
@@ -26,7 +36,7 @@ exit
 
 本版的测试数据包含 15 名学生。已初始化过的开发库可跳过建库和数据导入。如果已具备前四份脚本创建的对象，单独执行 `SOURCE 05_access_log.sql` 即可增加访问日志表。
 
-## 启动开发版
+## 使用自行配置的数据库
 
 在 GradeGuard 根目录打开 PowerShell。首次建库后若沿用上面的窗口，先执行 `Set-Location ..\..`。
 
