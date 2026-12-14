@@ -7,7 +7,10 @@
 </head><body>
 <jsp:include page="/WEB-INF/views/header.jsp"/>
 <div class="container mt-4">
-<h3 class="mb-3"><i class="bi bi-speedometer2"></i> 系统概览</h3>
+<div class="d-flex align-items-center justify-content-between mb-3">
+  <h3 class="mb-0"><i class="bi bi-speedometer2"></i> 系统概览</h3>
+  <a class="btn btn-primary" href="${pageContext.request.contextPath}/admin/access-logs">访问日志</a>
+</div>
 
 <!-- 统计卡片 -->
 <div class="row g-3 mb-4">

@@ -20,6 +20,13 @@ public class AdminService {
     private AdminDao adminDao;
 
     @Autowired
+    private AccessLogDao accessLogDao;
+
+    public List<Map<String, Object>> recentAccessLogs() {
+        return accessLogDao.recent();
+    }
+
+    @Autowired
     private StudentDao studentDao;
 
     @Autowired

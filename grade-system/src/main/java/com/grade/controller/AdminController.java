@@ -40,6 +40,13 @@ public class AdminController {
         return "admin/dashboard";
     }
 
+    @GetMapping("/access-logs")
+    public String accessLogs(HttpSession session, Model model) {
+        checkAdminRole(session);
+        model.addAttribute("logs", adminService.recentAccessLogs());
+        return "admin/access_logs";
+    }
+
     // ===== Colleges =====
 
     @GetMapping("/colleges")

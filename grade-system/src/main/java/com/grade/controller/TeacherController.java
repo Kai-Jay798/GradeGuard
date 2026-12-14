@@ -1,5 +1,6 @@
 package com.grade.controller;
 
+import com.grade.filter.AccessLogFilter;
 import com.grade.model.Course;
 import com.grade.model.Grade;
 import com.grade.model.Student;
@@ -14,6 +15,7 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpSession;
 import java.util.HashMap;
 import java.util.List;
@@ -81,15 +83,17 @@ public class TeacherController {
     public String inputGrades(@PathVariable int courseId,
                               @RequestParam(value = "studentIds", required = false) int[] studentIds,
                               @RequestParam(value = "scores", required = false) String[] scores,
+                              HttpServletRequest request,
                               HttpSession session,
                               RedirectAttributes ra) {
         getLoginTeacher(session);
         if (studentIds == null || scores == null || studentIds.length == 0) {
+            request.setAttribute(AccessLogFilter.RESULT, "GRADE_EMPTY");
             ra.addFlashAttribute("msg", "没有可录入的成绩");
             return "redirect:/teacher/courses";
         }
+        int count = 0;
         try {
-            int count = 0;
             for (int i = 0; i < studentIds.length && i < scores.length; i++) {
                 // 跳过空的或无效的分数
                 if (scores[i] == null || scores[i].trim().isEmpty()) continue;
@@ -108,8 +112,10 @@ public class TeacherController {
                 gradeService.inputGrade(grade);
                 count++;
             }
+            request.setAttribute(AccessLogFilter.RESULT, count > 0 ? "GRADE_SAVED" : "GRADE_EMPTY");
             ra.addFlashAttribute("msg", "成绩录入成功，共 " + count + " 条记录");
         } catch (Exception e) {
+            request.setAttribute(AccessLogFilter.RESULT, count > 0 ? "GRADE_PARTIAL" : "GRADE_FAILED");
             ra.addFlashAttribute("error", "成绩录入失败: " + e.getMessage());
         }
         return "redirect:/teacher/courses";

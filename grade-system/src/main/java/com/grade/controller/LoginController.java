@@ -1,5 +1,6 @@
 package com.grade.controller;
 
+import com.grade.filter.AccessLogFilter;
 import com.grade.model.Admin;
 import com.grade.model.Student;
 import com.grade.model.Teacher;
@@ -13,6 +14,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
+import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpSession;
 
 /**
@@ -40,6 +42,7 @@ public class LoginController {
     public String login(@RequestParam("username") String username,
                         @RequestParam("password") String password,
                         @RequestParam("role") String role,
+                        HttpServletRequest request,
                         HttpSession session,
                         Model model) {
         if ("student".equals(role)) {
@@ -47,6 +50,7 @@ public class LoginController {
             if (student != null) {
                 session.setAttribute("LOGIN_USER", student);
                 session.setAttribute("ROLE", "student");
+                request.setAttribute(AccessLogFilter.RESULT, "LOGIN_SUCCESS");
                 return "redirect:/student/grades";
             }
         } else if ("teacher".equals(role)) {
@@ -54,6 +58,7 @@ public class LoginController {
             if (teacher != null) {
                 session.setAttribute("LOGIN_USER", teacher);
                 session.setAttribute("ROLE", "teacher");
+                request.setAttribute(AccessLogFilter.RESULT, "LOGIN_SUCCESS");
                 return "redirect:/teacher/courses";
             }
         } else if ("admin".equals(role)) {
@@ -61,16 +66,19 @@ public class LoginController {
             if (admin != null) {
                 session.setAttribute("LOGIN_USER", admin);
                 session.setAttribute("ROLE", "admin");
+                request.setAttribute(AccessLogFilter.RESULT, "LOGIN_SUCCESS");
                 return "redirect:/admin/dashboard";
             }
         }
+        request.setAttribute(AccessLogFilter.RESULT, "LOGIN_FAILED");
         model.addAttribute("error", "用户名或密码错误");
         return "login";
     }
 
     @GetMapping("/logout")
-    public String logout(HttpSession session) {
+    public String logout(HttpSession session, HttpServletRequest request) {
         session.invalidate();
+        request.setAttribute(AccessLogFilter.RESULT, "LOGOUT");
         return "redirect:/login";
     }
 }

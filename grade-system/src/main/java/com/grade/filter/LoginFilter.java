@@ -68,6 +68,7 @@ public class LoginFilter implements Filter {
         // Protected area - check session
         HttpSession session = req.getSession(false);
         if (session == null || session.getAttribute("LOGIN_USER") == null) {
+            req.setAttribute(AccessLogFilter.RESULT, "LOGIN_REQUIRED");
             resp.sendRedirect(req.getContextPath() + "/login");
             return;
         }
