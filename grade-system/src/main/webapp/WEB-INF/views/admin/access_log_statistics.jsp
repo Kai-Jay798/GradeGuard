@@ -14,7 +14,6 @@
   <script defer src="${pageContext.request.contextPath}/static/js/access-statistics.js"></script>
 </head>
 <body class="audit-page statistics-page">
-<c:set var="localAssetsOnly" value="${true}" scope="request"/>
 <jsp:include page="/WEB-INF/views/header.jsp"/>
 <%@ include file="access_log_labels.jspf" %>
 <fmt:setLocale value="zh_CN"/>

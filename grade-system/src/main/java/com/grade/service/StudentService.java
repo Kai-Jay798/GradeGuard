@@ -59,7 +59,7 @@ public class StudentService {
     }
 
     public int updateProfile(Student student) {
-        return studentDao.update(student);
+        return studentDao.updateContact(student.getStudentId(), student.getPhone(), student.getEmail());
     }
 
     public List<Student> getAllStudents() {

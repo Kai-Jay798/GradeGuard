@@ -71,6 +71,10 @@ public class TeacherDao {
                 teacher.getTitle(), teacher.getCollegeId(), teacher.getPhone());
     }
 
+    public int updatePhone(int teacherId, String phone) {
+        return jdbcTemplate.update("UPDATE teacher SET phone=? WHERE teacher_id=?", phone, teacherId);
+    }
+
     public int update(Teacher teacher) {
         String sql = "UPDATE teacher SET name=?, title=?, college_id=?, phone=? WHERE teacher_id=?";
         return jdbcTemplate.update(sql,

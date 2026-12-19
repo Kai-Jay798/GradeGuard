@@ -64,6 +64,10 @@ public class TeacherService {
         return teacherDao.update(teacher);
     }
 
+    public int updatePhone(int teacherId, String phone) {
+        return teacherDao.updatePhone(teacherId, phone);
+    }
+
     public int deleteTeacher(int teacherId) {
         return teacherDao.delete(teacherId);
     }

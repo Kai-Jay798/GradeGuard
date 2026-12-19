@@ -33,12 +33,13 @@
         context.fillStyle = shade;
         context.fill(line);
     }
-    new ResizeObserver(drawTrend).observe(canvas);
+    if (canvas) new ResizeObserver(drawTrend).observe(canvas);
 
     const ring = document.querySelector('.role-ring');
     if (ring) {
         const roles = Array.from(document.querySelectorAll('.role-row'));
         const total = roles.reduce((sum, row) => sum + Number(row.dataset.hits), 0);
+        if (!total) return;
         let cumulative = 0;
         const segments = roles.map(row => {
             const start = cumulative;

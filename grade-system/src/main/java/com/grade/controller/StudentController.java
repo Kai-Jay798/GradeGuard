@@ -1,6 +1,8 @@
 package com.grade.controller;
 
+import com.grade.model.Grade;
 import com.grade.model.Student;
+import com.grade.service.GradeService;
 import com.grade.service.StudentService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
@@ -9,6 +11,10 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import javax.servlet.http.HttpSession;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * 学生控制器
@@ -34,9 +40,19 @@ public class StudentController {
     }
 
     @GetMapping("/grades")
-    public String grades(HttpSession session, Model model) {
+    public String grades(HttpSession session, Model model,
+                         @RequestParam(value = "semester", defaultValue = "") String semester) {
         Student student = getLoginStudent(session);
-        model.addAttribute("grades", studentService.getGrades(student.getStudentNo()));
+        List<Grade> grades = studentService.getGrades(student.getStudentNo());
+        Set<String> semesters = grades.stream().map(Grade::getSemester)
+                .collect(Collectors.toCollection(LinkedHashSet::new));
+        if (!semester.isEmpty() && semesters.contains(semester)) {
+            grades = grades.stream().filter(grade -> semester.equals(grade.getSemester()))
+                    .collect(Collectors.toList());
+        }
+        model.addAttribute("semesters", semesters);
+        model.addAttribute("grades", grades);
+        model.addAttribute("levels", GradeService.countByLevel(grades));
         model.addAttribute("student", student);
         return "student/grades";
     }
@@ -52,7 +68,6 @@ public class StudentController {
     public String updateProfile(HttpSession session, Student form, RedirectAttributes ra) {
         Student loginUser = getLoginStudent(session);
         form.setStudentId(loginUser.getStudentId());
-        form.setStudentNo(loginUser.getStudentNo());
         studentService.updateProfile(form);
         // Update session
         Student updated = studentService.getProfile(loginUser.getStudentNo());

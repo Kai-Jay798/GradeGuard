@@ -5,6 +5,7 @@ import com.grade.model.Course;
 import com.grade.model.Grade;
 import com.grade.model.Student;
 import com.grade.model.Teacher;
+import com.grade.service.AdminService;
 import com.grade.service.CourseService;
 import com.grade.service.GradeService;
 import com.grade.service.StudentService;
@@ -41,6 +42,9 @@ public class TeacherController {
     @Autowired
     private StudentService studentService;
 
+    @Autowired
+    private AdminService adminService;
+
     private void checkTeacherRole(HttpSession session) {
         Object role = session.getAttribute("ROLE");
         if (role == null || !"teacher".equals(role.toString())) {
@@ -76,6 +80,7 @@ public class TeacherController {
         model.addAttribute("course", course);
         model.addAttribute("students", students);
         model.addAttribute("existingScores", existingScoreMap);
+        model.addAttribute("gradeConfigs", adminService.getAllGradeConfigs());
         return "teacher/input_grades";
     }
 
@@ -134,9 +139,9 @@ public class TeacherController {
         getLoginTeacher(session);
         Course course = courseService.getCourseById(courseId);
         model.addAttribute("course", course);
-        model.addAttribute("distribution", gradeService.getScoreDistribution(courseId));
-        // 计算统计概览
         List<Grade> grades = gradeService.getGradesByCourseId(courseId);
+        model.addAttribute("distribution", GradeService.getScoreDistribution(grades));
+        model.addAttribute("levels", GradeService.countByLevel(grades));
         if (grades != null && !grades.isEmpty()) {
             double total = 0, max = 0, min = 100;
             int passCount = 0;
@@ -167,8 +172,7 @@ public class TeacherController {
     @PostMapping("/profile")
     public String updateProfile(HttpSession session, Teacher form, RedirectAttributes ra) {
         Teacher loginUser = getLoginTeacher(session);
-        form.setTeacherId(loginUser.getTeacherId());
-        teacherService.updateTeacher(form);
+        teacherService.updatePhone(loginUser.getTeacherId(), form.getPhone());
         Teacher updated = teacherService.getTeacherById(loginUser.getTeacherId());
         session.setAttribute("LOGIN_USER", updated);
         ra.addFlashAttribute("msg", "个人信息更新成功");

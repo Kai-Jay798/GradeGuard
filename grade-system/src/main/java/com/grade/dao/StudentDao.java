@@ -89,6 +89,10 @@ public class StudentDao {
                 student.getStatus() != null ? student.getStatus() : "active");
     }
 
+    public int updateContact(int studentId, String phone, String email) {
+        return jdbcTemplate.update("UPDATE student SET phone=?, email=? WHERE student_id=?", phone, email, studentId);
+    }
+
     public int update(Student student) {
         String sql = "UPDATE student SET name=?, gender=?, class_id=?, phone=?, email=?, status=? WHERE student_id=?";
         return jdbcTemplate.update(sql,

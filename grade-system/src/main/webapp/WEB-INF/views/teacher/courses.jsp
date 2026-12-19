@@ -1,23 +1,31 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
-<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><title>我的课程</title>
-<link rel="stylesheet" href="${pageContext.request.contextPath}/static/css/style.css"></head><body>
-<jsp:include page="/WEB-INF/views/header.jsp"/>
-<div style="max-width:1000px;margin:20px auto;padding:0 20px;">
-<h2>📚 我的课程</h2>
-<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px;margin-top:16px;">
-<c:forEach items="${courses}" var="c">
-<div style="background:#fff;padding:20px;border-radius:8px;box-shadow:0 1px 4px rgba(0,0,0,0.08);">
-<h3 style="margin:0 0 8px 0;">${c.courseName}</h3>
-<p style="color:#666;margin:4px 0;">编号: ${c.courseNo} | 学分: ${c.credit}</p>
-<p style="color:#666;margin:4px 0;">学期: ${c.semester} | 学时: ${c.hours}</p>
-<div style="margin-top:12px;display:flex;gap:8px;">
-<a href="${pageContext.request.contextPath}/teacher/grades/input/${c.courseId}" style="padding:6px 14px;background:#1a73e8;color:#fff;border-radius:6px;text-decoration:none;font-size:0.9em;">录入成绩</a>
-<a href="${pageContext.request.contextPath}/teacher/grades/view/${c.courseId}" style="padding:6px 14px;background:#34a853;color:#fff;border-radius:6px;text-decoration:none;font-size:0.9em;">查看成绩</a>
-<a href="${pageContext.request.contextPath}/teacher/stats/${c.courseId}" style="padding:6px 14px;background:#f9ab00;color:#fff;border-radius:6px;text-decoration:none;font-size:0.9em;">统计</a>
-</div></div>
-</c:forEach></div>
-<c:if test="${empty courses}"><p style="text-align:center;color:#999;padding:40px;">暂无课程</p></c:if>
-</div>
-<jsp:include page="/WEB-INF/views/footer.jsp"/>
-</body></html>
+<%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions" %>
+<%@ taglib prefix="gg" tagdir="/WEB-INF/tags" %>
+<c:url value="/teacher" var="teacherRoot"/>
+<gg:page title="我的课程">
+  <header class="page-heading">
+    <h1>我的课程</h1>
+    <span class="muted">共 ${fn:length(courses)} 门课程</span>
+  </header>
+  <div class="course-grid">
+    <c:forEach items="${courses}" var="course">
+      <article class="stat-panel course-card">
+        <header class="panel-title">
+          <h2><c:out value="${course.courseName}"/></h2>
+          <span><c:out value="${course.courseNo}"/></span>
+        </header>
+        <p class="course-meta">
+          <span>学期 <b><c:out value="${course.semester}"/></b></span>
+          <span>学分 <b>${course.credit}</b></span><span>学时 <b>${course.hours}</b></span>
+        </p>
+        <div class="page-actions">
+          <a class="btn btn-primary" href="${teacherRoot}/grades/input/${course.courseId}">录入成绩</a>
+          <a class="btn" href="${teacherRoot}/grades/view/${course.courseId}">查看成绩</a>
+          <a class="btn" href="${teacherRoot}/stats/${course.courseId}">成绩统计</a>
+        </div>
+      </article>
+    </c:forEach>
+    <c:if test="${empty courses}"><p class="stat-panel stat-empty">暂无课程</p></c:if>
+  </div>
+</gg:page>

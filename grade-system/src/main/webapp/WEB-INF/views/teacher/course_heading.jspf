@@ -1,0 +1,19 @@
+<%@ page pageEncoding="UTF-8" %>
+<c:url value="/teacher" var="teacherRoot"/>
+<header class="page-heading">
+  <div>
+    <h1><c:out value="${course.courseName}"/></h1>
+    <p class="course-meta">
+      <span>编号 <c:out value="${course.courseNo}"/></span>
+      <span>学期 <c:out value="${course.semester}"/></span><span>${course.credit} 学分</span>
+    </p>
+  </div>
+  <div class="page-actions course-actions">
+    <nav class="period-tabs" aria-label="课程成绩">
+      <a href="${teacherRoot}/grades/input/${course.courseId}" ${section == 'input' ? 'aria-current="page"' : ''}>录入成绩</a>
+      <a href="${teacherRoot}/grades/view/${course.courseId}" ${section == 'view' ? 'aria-current="page"' : ''}>查看成绩</a>
+      <a href="${teacherRoot}/stats/${course.courseId}" ${section == 'stats' ? 'aria-current="page"' : ''}>成绩统计</a>
+    </nav>
+    <a class="btn" href="${teacherRoot}/courses">返回课程列表</a>
+  </div>
+</header>

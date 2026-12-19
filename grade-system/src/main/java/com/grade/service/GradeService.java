@@ -6,7 +6,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -52,7 +54,19 @@ public class GradeService {
     }
 
     public Map<String, Object> getScoreDistribution(int courseId) {
-        List<Grade> grades = gradeDao.findByCourseId(courseId);
+        return getScoreDistribution(gradeDao.findByCourseId(courseId));
+    }
+
+    public static Map<String, Integer> countByLevel(List<Grade> grades) {
+        Map<String, Integer> levels = new LinkedHashMap<>();
+        grades.stream().sorted(Comparator.comparing(Grade::getScore).reversed()).forEach(grade -> {
+            String level = grade.getGradeLevel();
+            levels.merge(level == null || level.isEmpty() ? "未定级" : level, 1, Integer::sum);
+        });
+        return levels;
+    }
+
+    public static Map<String, Object> getScoreDistribution(List<Grade> grades) {
         Map<String, Object> distribution = new HashMap<>();
         int excellent = 0, good = 0, medium = 0, pass = 0, fail = 0;
         for (Grade g : grades) {

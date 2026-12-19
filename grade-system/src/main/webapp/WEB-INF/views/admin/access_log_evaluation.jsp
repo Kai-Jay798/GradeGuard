@@ -14,7 +14,6 @@
   <script defer src="${pageContext.request.contextPath}/static/js/log-analysis.js"></script>
 </head>
 <body class="audit-page">
-<c:set var="localAssetsOnly" value="${true}" scope="request"/>
 <jsp:include page="/WEB-INF/views/header.jsp"/>
 <%@ include file="access_log_labels.jspf" %>
 <c:url value="/admin/access-logs" var="logUrl"/>

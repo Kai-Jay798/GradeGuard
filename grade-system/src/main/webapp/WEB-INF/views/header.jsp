@@ -1,49 +1,41 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
-<c:if test="${not requestScope.localAssetsOnly}">
-<!-- Bootstrap 5 CSS CDN -->
-<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-<!-- Bootstrap Icons CDN -->
-<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
-</c:if>
-<nav class="navbar navbar-expand-lg navbar-dark bg-primary sticky-top shadow">
+<%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions" %>
+<c:set var="role" value="${sessionScope.ROLE}"/>
+<c:set var="root" value="${pageContext.request.contextPath}/${role}"/>
+<c:set var="path" value="${fn:substringAfter(requestScope['javax.servlet.forward.request_uri'], root)}"/>
+<c:choose>
+  <c:when test="${role == 'admin'}">
+    <c:set var="links" value="${[['dashboard','首页'], ['students','学生'], ['teachers','教师'], ['courses','课程'], ['gradeConfig','设置'], ['access-logs','日志审计']]}"/>
+  </c:when>
+  <c:when test="${role == 'teacher'}">
+    <c:set var="links" value="${[['courses','我的课程'], ['profile','个人信息'], ['password','修改密码']]}"/>
+    <c:if test="${fn:startsWith(path, '/grades/') or fn:startsWith(path, '/stats/')}">
+      <c:set var="path" value="/courses"/>
+    </c:if>
+  </c:when>
+  <c:otherwise>
+    <c:set var="links" value="${[['grades','我的成绩'], ['profile','个人信息'], ['password','修改密码']]}"/>
+  </c:otherwise>
+</c:choose>
+<nav class="navbar" aria-label="主导航">
   <div class="container">
-    <a class="navbar-brand fw-bold" href="${pageContext.request.contextPath}/login">
-      <i class="bi bi-bar-chart-fill"></i> 成绩管理系统
-    </a>
-    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
-      <span class="navbar-toggler-icon"></span>
-    </button>
-    <div class="collapse navbar-collapse" id="navbarNav">
-      <ul class="navbar-nav me-auto">
-        <c:if test="${sessionScope.ROLE == 'student'}">
-          <li class="nav-item"><a class="nav-link" href="${pageContext.request.contextPath}/student/grades">我的成绩</a></li>
-          <li class="nav-item"><a class="nav-link" href="${pageContext.request.contextPath}/student/profile">个人信息</a></li>
-          <li class="nav-item"><a class="nav-link" href="${pageContext.request.contextPath}/student/password">修改密码</a></li>
-        </c:if>
-        <c:if test="${sessionScope.ROLE == 'teacher'}">
-          <li class="nav-item"><a class="nav-link" href="${pageContext.request.contextPath}/teacher/courses">我的课程</a></li>
-          <li class="nav-item"><a class="nav-link" href="${pageContext.request.contextPath}/teacher/profile">个人信息</a></li>
-        </c:if>
-        <c:if test="${sessionScope.ROLE == 'admin'}">
-          <li class="nav-item"><a class="nav-link" href="${pageContext.request.contextPath}/admin/dashboard">首页</a></li>
-          <li class="nav-item"><a class="nav-link" href="${pageContext.request.contextPath}/admin/students">学生</a></li>
-          <li class="nav-item"><a class="nav-link" href="${pageContext.request.contextPath}/admin/teachers">教师</a></li>
-          <li class="nav-item"><a class="nav-link" href="${pageContext.request.contextPath}/admin/courses">课程</a></li>
-          <li class="nav-item"><a class="nav-link" href="${pageContext.request.contextPath}/admin/gradeConfig">设置</a></li>
-
-        </c:if>
-      </ul>
-      <c:if test="${not empty sessionScope.LOGIN_USER}">
-        <span class="navbar-text me-3">
-          <i class="bi bi-person-circle"></i> ${sessionScope.LOGIN_USER.name}
-          <c:if test="${sessionScope.ROLE=='student'}"> (${sessionScope.LOGIN_USER.studentNo})</c:if>
-        </span>
-        <a class="btn btn-outline-light btn-sm" href="${pageContext.request.contextPath}/logout">退出</a>
-      </c:if>
+    <a class="navbar-brand" href="${root}/${links[0][0]}">成绩管理系统</a>
+    <div class="navbar-nav">
+      <c:forEach items="${links}" var="link">
+        <c:set var="target" value="/${link[0]}"/>
+        <a href="${root}${target}" ${fn:startsWith(path, target) ? 'aria-current="page"' : ''}>${link[1]}</a>
+      </c:forEach>
     </div>
+    <c:if test="${not empty sessionScope.LOGIN_USER}">
+      <span class="navbar-text">
+        <c:out value="${sessionScope.LOGIN_USER.name}"/>
+        <c:if test="${role == 'student'}">（<c:out value="${sessionScope.LOGIN_USER.studentNo}"/>）</c:if>
+      </span>
+      <a class="btn" href="${pageContext.request.contextPath}/logout">退出</a>
+    </c:if>
   </div>
 </nav>
-<c:if test="${not empty msg}"><div class="alert alert-success text-center rounded-0 mb-0 py-2">${msg}</div></c:if>
-<c:if test="${not empty success}"><div class="alert alert-success text-center rounded-0 mb-0 py-2">${success}</div></c:if>
-<c:if test="${not empty error}"><div class="alert alert-danger text-center rounded-0 mb-0 py-2">${error}</div></c:if>
+<c:if test="${not empty msg}"><div class="notice" role="status"><c:out value="${msg}"/></div></c:if>
+<c:if test="${not empty success}"><div class="notice" role="status"><c:out value="${success}"/></div></c:if>
+<c:if test="${not empty error}"><div class="notice" role="alert"><c:out value="${error}"/></div></c:if>

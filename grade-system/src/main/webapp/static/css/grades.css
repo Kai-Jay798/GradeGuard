@@ -1,0 +1,214 @@
+.workspace { padding-block: 22px 28px; }
+.workspace > * + * { margin-top: var(--gap); }
+.workspace > .page-heading + * { margin-top: 18px; }
+.compact { max-width: 1040px; }
+.narrow { max-width: 540px; }
+.workspace h2:not(.metric h2), dialog h2 { font-size: 17px; font-weight: 650; }
+.workspace .stat-panel, .page-heading > * { overflow-wrap: anywhere; min-width: 0; }
+.workspace .metric { gap: 8px; }
+.workspace .metric.errors strong { color: var(--red); }
+.muted { color: var(--muted); }
+.split, .grade-overview, .course-grid { display: grid; gap: var(--gap); grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.grade-overview { grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr); }
+.course-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr)); }
+.course-card { display: flex; flex-direction: column; gap: 14px; }
+.course-card .page-actions { margin-top: auto; border-top: 1px solid var(--line); padding-top: 14px; }
+.course-card .btn { flex: 1; padding-inline: 8px; }
+.course-meta { display: flex; flex-wrap: wrap; gap: 6px 18px; color: var(--muted); }
+.course-meta b { color: var(--ink); font-weight: 600; }
+.quick-links { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--gap); }
+.quick-links a { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding-block: 14px; font-weight: 600; }
+.quick-links a:hover { border-color: #98b8ed; text-decoration: none; }
+.quick-links span { color: var(--muted); font-size: 13px; font-weight: 400; }
+.quick-links a::after { content: "→"; margin-left: auto; }
+
+/* 登录与资料表单 */
+.login-page { align-items: center; padding-inline: 16px; }
+.login-card {
+    width: min(100%, 416px);
+    margin: auto;
+    padding: 36px;
+    background: white;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    box-shadow: 0 8px 28px #1838670c;
+}
+.login-card h1 { display: flex; align-items: center; justify-content: center; gap: 12px; font-size: 24px; font-weight: 650; }
+.login-mark, .login-mark::before, .login-mark::after { width: 7px; border-radius: 2px; background: var(--blue); }
+.login-mark { position: relative; height: 20px; margin: 6px 10px 0; }
+.login-mark::before, .login-mark::after { content: ""; position: absolute; bottom: 0; }
+.login-mark::before { height: 12px; right: 10px; background: #76a4ff; }
+.login-mark::after { height: 27px; left: 10px; background: #164cbb; }
+.login-card .period-tabs { margin: 26px 0 22px; }
+.login-card .notice { margin-bottom: 14px; border-radius: 8px; }
+.login-page .site-footer { margin-top: 0; }
+.form-stack:not([hidden]), .form-grid, .form-stack label, .form-grid label { display: grid; gap: 16px; }
+.form-stack label, .form-grid label { gap: 6px; color: #344960; min-width: 0; }
+.form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.form-grid .wide, .form-grid .page-actions { grid-column: 1 / -1; }
+.form-grid .page-actions { justify-content: flex-end; margin-top: 5px; }
+.workspace :is(input:not([type="checkbox"]), select), .login-card input {
+    min-width: 0;
+    max-width: 100%;
+    width: 100%;
+    min-height: 40px;
+    background: white;
+    border: 1px solid #c4cfdd;
+    border-radius: 7px;
+    padding: 7px 10px;
+    color: var(--ink);
+}
+.login-card input, .login-card .btn { min-height: 44px; }
+.login-card .btn { margin-top: 6px; font-size: 16px; font-weight: 600; }
+.form-stack .btn, .form-grid .btn { min-width: 92px; }
+.workspace .page-actions select { width: auto; }
+.page-actions label { display: inline-flex; gap: 8px; align-items: center; min-width: 0; }
+.page-actions input[type="checkbox"] { width: 17px; height: 17px; accent-color: var(--blue); }
+.profile-list, .stat-panel > .form-stack { margin-top: 14px; }
+.profile-list div { display: grid; grid-template-columns: 6em 1fr; padding-block: 10px; }
+.profile-list div + div { border-top: 1px solid #e6ecf5; }
+.profile-list dt { color: var(--muted); }
+.profile-list dd { font-weight: 550; }
+.edit-dialog {
+    width: min(560px, 94vw);
+    max-height: 92dvh;
+    margin: auto;
+    padding: 24px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    box-shadow: 0 16px 60px #102f6430;
+    color: var(--ink);
+}
+.edit-dialog::backdrop { background: #142a4b66; }
+.edit-dialog h2 { margin-bottom: 18px; }
+body:has(dialog[open]) { overflow: hidden; }
+
+/* 列表与成绩 */
+.record-list { overflow-x: auto; }
+.panel-title + .record-list { margin-top: 14px; }
+.records { width: 100%; border-collapse: collapse; text-align: left; }
+.records th, .records td { padding: 12px 14px; overflow-wrap: anywhere; }
+.records th { color: #4a607d; background: #f3f6fa; font-size: 13px; font-weight: 550; white-space: nowrap; }
+.records td { border-top: 1px solid #e6ecf5; }
+.records :is(th, td):last-child { text-align: right; }
+.records tbody tr:hover { background: #f8faff; }
+.records .row-actions { white-space: nowrap; }
+.row-actions a + a { margin-left: 14px; }
+.records td.stat-empty { padding: 36px 8px; text-align: center; }
+.records .score { font-weight: 650; }
+.records .failed { background: #fff7f8; }
+.failed .score { color: var(--red); }
+.records input[name="scores"] { width: 90px; min-height: 36px; padding-block: 5px; }
+.grade-label { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
+.grade-label::before, .comparison-legend span::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--color, #91a3bd); }
+[data-grade="优秀"] { --color: #108578; }
+[data-grade="良好"] { --color: #3873df; }
+[data-grade="中等"] { --color: #8a65c6; }
+[data-grade="及格"] { --color: #d88a25; }
+[data-grade="不及格"] { --color: var(--red); }
+.records-footer { margin-top: 16px; justify-content: flex-end; }
+.print-only { display: none; }
+
+/* 学期统计与等级分布 */
+.workspace .semester-heading { margin-top: 24px; }
+.workspace .semester-heading h2 { font-size: 19px; }
+.workspace #dashboardSemester { width: auto; }
+.comparison-legend, .comparison-legend span { display: flex; align-items: center; gap: 12px; }
+.comparison-legend span { gap: 6px; --color: var(--blue); }
+.comparison-legend span:last-child { --color: var(--green); }
+.comparison { margin-top: 12px; color: var(--muted); }
+.comparison-row { display: grid; grid-template-columns: minmax(0, 1.2fr) repeat(2, minmax(0, 1fr)); gap: 14px; padding: 13px 0; color: var(--ink); }
+.comparison-row + .comparison-row { border-top: 1px solid #e6ecf5; }
+.comparison-metric { display: flex; align-items: center; gap: 6px; --accent: var(--blue); }
+.comparison-metric:last-child { --accent: var(--green); }
+.comparison-metric b, .score-band b { font-weight: 550; font-size: 13px; text-align: right; white-space: nowrap; }
+.comparison-metric b { min-width: 4.4em; }
+.comparison-metric .bar-track { flex: 1; }
+.score-band {
+    display: grid;
+    grid-template-columns: 7em 1fr 4em;
+    align-items: center;
+    gap: 12px;
+    margin-top: 17px;
+    --accent: var(--color);
+}
+.level-panel .role-chart { margin-top: 12px; }
+.grade-overview .role-chart { flex-direction: column; gap: 14px; position: sticky; top: 22px; }
+.grade-overview .role-list { width: 100%; max-width: none; }
+.grade-overview .role-ring { width: 136px; }
+
+@media (max-width: 1120px) {
+    .grade-overview { grid-template-columns: minmax(0, 1fr); }
+    .grade-overview .role-chart { flex-direction: row; gap: 8%; }
+    .grade-overview .role-list { max-width: 280px; }
+    .comparison-row { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 20px; }
+    .comparison-row > span { grid-column: 1 / -1; }
+    .records th, .records td { padding-inline: 9px; }
+}
+@media (max-width: 900px) {
+    .quick-links { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .workspace .page-actions { gap: 8px; }
+    .course-actions { width: 100%; justify-content: space-between; }
+}
+@media screen and (max-width: 760px) {
+    .split { grid-template-columns: minmax(0, 1fr); }
+    .workspace { padding-block: 18px 24px; }
+    .workspace .role-chart { flex-direction: row; }
+    .records.labelled, .records.labelled tbody { display: block; }
+    .records.labelled thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .records.labelled tr {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        align-items: start;
+        gap: 8px 12px;
+        padding: 14px 0;
+        border-top: 1px solid var(--line);
+    }
+    .records.labelled td { border: none; padding: 0; text-align: left; }
+    .records.labelled td::before { display: block; content: attr(data-label); color: var(--muted); font-weight: 400; font-size: 12px; }
+    .records.labelled .row-actions { align-self: end; display: flex; justify-content: flex-end; }
+    .records.labelled .row-actions::before { display: none; }
+    .records.labelled .row-actions:nth-child(odd), .records.labelled .stat-empty { grid-column: 1 / -1; }
+    .records.labelled .row-actions a { padding-block: 7px; }
+    .records.labelled .stat-empty { text-align: center; }
+    .records.labelled .grade-label { white-space: normal; }
+    .records.labelled .grade-label::before { flex-shrink: 0; }
+    .records.labelled input[name="scores"] { width: 100%; margin-top: 2px; }
+    .records.labelled tr:has(input[name="scores"]) td:last-child { grid-column: 2; }
+    .records.labelled tr:has(input[name="scores"]) td:last-child::before { display: none; }
+}
+@media (max-width: 560px) {
+    .dashboard-actions { width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .course-actions .btn { width: 100%; }
+    .quick-links a { gap: 4px; padding-inline: 10px; }
+    .comparison-row { gap: 4px 12px; }
+    .score-band { font-size: 13px; gap: 8px; }
+    .grade-overview .role-ring { width: 32%; }
+    .login-card { padding: 26px 22px; }
+    .login-card h1 { font-size: 21px; }
+    .edit-dialog { padding: 20px; }
+    .form-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+    .form-grid .btn { flex: 1; }
+}
+@media (max-width: 360px) {
+    .workspace .btn { padding-inline: 10px; }
+    .course-card .btn { padding-inline: 5px; }
+    .quick-links span { font-size: 12px; }
+    .quick-links a::after { display: none; }
+    .login-card h1 { font-size: 19px; }
+}
+@media print {
+    @page { size: A4; margin: 15mm; }
+    body { display: block; min-height: auto; background: white; color: black; }
+    .navbar, .site-footer, .notice, .page-heading, .level-panel, .btn { display: none; }
+    .print-only { display: block; text-align: center; }
+    .workspace { padding: 0; }
+    .grade-overview { display: block; }
+    .stat-summary { grid-template-columns: repeat(4, 1fr); }
+    .workspace .stat-panel { background: white; color: black; border-radius: 0; box-shadow: none; padding: 8px; }
+    .metric h2, .metric strong { color: black; font-size: 12pt; }
+    .record-list { overflow: visible; }
+    .records { font-size: 10pt; }
+    .records th, .records td { border: 1px solid #aaa; padding: 5px; }
+    .records tr { break-inside: avoid; }
+}

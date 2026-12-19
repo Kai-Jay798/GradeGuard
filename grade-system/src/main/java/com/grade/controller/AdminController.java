@@ -2,6 +2,7 @@ package com.grade.controller;
 
 import com.grade.model.*;
 import com.grade.service.AdminService;
+import com.grade.service.CourseService;
 import com.grade.service.GradeService;
 import com.grade.service.LogAnalysisService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -30,6 +31,9 @@ public class AdminController {
     @Autowired
     private GradeService gradeService;
 
+    @Autowired
+    private CourseService courseService;
+
     static int checkAdminRole(HttpSession session) {
         Object role = session.getAttribute("ROLE");
         Object user = session.getAttribute("LOGIN_USER");
@@ -50,6 +54,7 @@ public class AdminController {
     public String dashboard(HttpSession session, Model model) {
         checkAdminRole(session);
         model.addAttribute("stats", adminService.getDashboardStats());
+        model.addAttribute("semesters", courseService.getSemesters());
         return "admin/dashboard";
     }
 

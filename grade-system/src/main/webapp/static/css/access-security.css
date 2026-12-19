@@ -1,39 +1,17 @@
-.period-tabs {
-    display: flex;
-    padding: 3px;
-    gap: 3px;
-    background: #e4ebf6;
-    border-radius: 9px;
-}
-.period-tabs a {
-    flex: 1;
-    padding: 6px 14px;
-    text-align: center;
-    white-space: nowrap;
-    color: #405779;
-    border-radius: 6px;
-}
-.period-tabs [aria-current] {
-    background: white;
-    color: #174cb5;
-    font-weight: 600;
-    box-shadow: 0 1px 4px #102f6417;
-}
 .security-charts {
     display: grid;
     grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
     gap: var(--gap);
     margin: var(--gap) 0;
 }
-.panel-title, .risk-legend, .report-evidence {
+.risk-legend, .report-evidence {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 6px 12px;
 }
-.panel-title, .risk-legend { justify-content: space-between; }
-.panel-title h2 { font-size: 17px; font-weight: 650; }
-.panel-title span, .panel-title a, .report-heading, #events p, .risk-report > span, .report-evidence {
+.risk-legend { justify-content: space-between; }
+.panel-title a, .report-heading, #events p, .risk-report > span, .report-evidence {
     font-size: 13px;
     color: var(--muted);
 }
@@ -49,8 +27,7 @@
 .security-charts .event-bar, .security-charts .event-bar[href] { color: var(--ink); font-weight: 400; }
 .event-bar[href]:hover { color: var(--blue); }
 .event-bar b { min-width: 3.5em; text-align: right; font-weight: 600; }
-.bar-track, .risk-strip { display: flex; height: 9px; border-radius: 5px; overflow: hidden; background: #ecf1f8; }
-.bar-track i { min-width: 2px; background: var(--accent); border-radius: inherit; }
+.risk-strip { display: flex; border-radius: 5px; overflow: hidden; background: #ecf1f8; }
 .event-bar:not([href]) .bar-track i { display: none; }
 [data-result] { --accent: #4672c4; }
 [data-result="LOGIN_FAILED"], [data-result="SERVER_ERROR"], [data-result="GRADE_FAILED"] { --accent: #c33c51; }
@@ -173,8 +150,6 @@
     .timeline-meta { grid-row: 2; grid-column: 2 / -1; display: flex; flex-wrap: wrap; gap: 4px 14px; }
 }
 @media (max-width: 560px) {
-    .period-tabs { width: 100%; }
-    .period-tabs a { padding-inline: 8px; }
     .audit-actions:has(.period-tabs) { width: 100%; }
     .timeline .audit-heading p code { overflow-wrap: anywhere; }
     .timeline .audit-pages { justify-content: space-between; gap: 6px; }

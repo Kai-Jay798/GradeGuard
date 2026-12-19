@@ -14,7 +14,6 @@
   <link rel="stylesheet" href="${pageContext.request.contextPath}/static/css/access-security.css">
 </head>
 <body class="audit-page statistics-page">
-<c:set var="localAssetsOnly" value="${true}" scope="request"/>
 <jsp:include page="/WEB-INF/views/header.jsp"/>
 <%@ include file="access_log_labels.jspf" %>
 <fmt:setLocale value="zh_CN"/>
