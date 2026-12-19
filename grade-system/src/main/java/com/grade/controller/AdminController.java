@@ -9,7 +9,10 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import javax.servlet.http.HttpServletResponse;
 import javax.servlet.http.HttpSession;
+import java.util.List;
+import java.util.Map;
 
 /**
  * 管理员控制器
@@ -26,11 +29,13 @@ public class AdminController {
     @Autowired
     private GradeService gradeService;
 
-    private void checkAdminRole(HttpSession session) {
+    private int checkAdminRole(HttpSession session) {
         Object role = session.getAttribute("ROLE");
-        if (role == null || !"admin".equals(role.toString())) {
+        Object user = session.getAttribute("LOGIN_USER");
+        if (!"admin".equals(role) || !(user instanceof Admin)) {
             throw new RuntimeException("Access denied");
         }
+        return ((Admin) user).getAdminId();
     }
 
     @GetMapping("/dashboard")
@@ -41,10 +46,41 @@ public class AdminController {
     }
 
     @GetMapping("/access-logs")
-    public String accessLogs(HttpSession session, Model model) {
+    public String accessLogs(@RequestParam Map<String, String> params, HttpSession session,
+                             HttpServletResponse response, Model model) {
         checkAdminRole(session);
-        model.addAttribute("logs", adminService.recentAccessLogs());
+        response.setHeader("Cache-Control", "no-store");
+        AccessLogQuery query;
+        try {
+            query = new AccessLogQuery(params);
+        } catch (IllegalArgumentException invalid) {
+            response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+            model.addAttribute("filterError", invalid.getMessage());
+            model.addAttribute("filters", params);
+            model.addAttribute("pageSize", params.getOrDefault("size", "50"));
+            return "admin/access_logs";
+        }
+        model.addAttribute("filters", query.filters);
+        model.addAttribute("pageSize", query.size);
+        model.addAttribute("logPage", adminService.searchAccessLogs(query));
         return "admin/access_logs";
+    }
+
+    @GetMapping("/account-archive")
+    public String accountArchive(@RequestParam(value = "before", required = false) Long before,
+                                 HttpSession session, HttpServletResponse response, Model model) {
+        checkAdminRole(session);
+        response.setHeader("Cache-Control", "no-store");
+        int pageSize = 50;
+        List<Map<String, Object>> events = adminService.accountHistory(
+                before == null ? Long.MAX_VALUE : before, pageSize + 1);
+        if (events.size() > pageSize) {
+            events = events.subList(0, pageSize);
+            model.addAttribute("nextBefore", events.get(pageSize - 1).get("event_id"));
+        }
+        model.addAttribute("events", events);
+        model.addAttribute("latest", before == null);
+        return "admin/account_archive";
     }
 
     // ===== Colleges =====
@@ -66,8 +102,8 @@ public class AdminController {
 
     @GetMapping("/college/delete/{id}")
     public String deleteCollege(@PathVariable int id, HttpSession session, RedirectAttributes ra) {
-        checkAdminRole(session);
-        adminService.deleteCollege(id);
+        int adminId = checkAdminRole(session);
+        adminService.deleteCollege(id, adminId);
         ra.addFlashAttribute("msg", "学院删除成功");
         return "redirect:/admin/colleges";
     }
@@ -92,8 +128,8 @@ public class AdminController {
 
     @GetMapping("/major/delete/{id}")
     public String deleteMajor(@PathVariable int id, HttpSession session, RedirectAttributes ra) {
-        checkAdminRole(session);
-        adminService.deleteMajor(id);
+        int adminId = checkAdminRole(session);
+        adminService.deleteMajor(id, adminId);
         ra.addFlashAttribute("msg", "专业删除成功");
         return "redirect:/admin/majors";
     }
@@ -118,8 +154,8 @@ public class AdminController {
 
     @GetMapping("/class/delete/{id}")
     public String deleteClass(@PathVariable int id, HttpSession session, RedirectAttributes ra) {
-        checkAdminRole(session);
-        adminService.deleteClass(id);
+        int adminId = checkAdminRole(session);
+        adminService.deleteClass(id, adminId);
         ra.addFlashAttribute("msg", "班级删除成功");
         return "redirect:/admin/classes";
     }
@@ -136,9 +172,9 @@ public class AdminController {
 
     @PostMapping("/student/save")
     public String saveStudent(HttpSession session, Student student, RedirectAttributes ra) {
-        checkAdminRole(session);
+        int adminId = checkAdminRole(session);
         try {
-            adminService.saveStudent(student);
+            adminService.saveStudent(student, adminId);
             ra.addFlashAttribute("msg", "学生添加成功");
         } catch (Exception e) {
             ra.addFlashAttribute("error", "添加失败: 学号已存在或其他错误");
@@ -148,16 +184,16 @@ public class AdminController {
 
     @GetMapping("/student/delete/{id}")
     public String deleteStudent(@PathVariable int id, HttpSession session, RedirectAttributes ra) {
-        checkAdminRole(session);
-        adminService.deleteStudent(id);
+        int adminId = checkAdminRole(session);
+        adminService.deleteStudent(id, adminId);
         ra.addFlashAttribute("msg", "学生删除成功");
         return "redirect:/admin/students";
     }
 
     @GetMapping("/student/reset-pwd/{id}")
     public String resetPassword(@PathVariable int id, HttpSession session, RedirectAttributes ra) {
-        checkAdminRole(session);
-        adminService.resetPassword(id);
+        int adminId = checkAdminRole(session);
+        adminService.resetPassword(id, adminId);
         ra.addFlashAttribute("msg", "密码已重置");
         return "redirect:/admin/students";
     }
@@ -174,9 +210,9 @@ public class AdminController {
 
     @PostMapping("/teacher/save")
     public String saveTeacher(HttpSession session, Teacher teacher, RedirectAttributes ra) {
-        checkAdminRole(session);
+        int adminId = checkAdminRole(session);
         try {
-            adminService.saveTeacher(teacher);
+            adminService.saveTeacher(teacher, adminId);
             ra.addFlashAttribute("msg", "教师添加成功");
         } catch (Exception e) {
             ra.addFlashAttribute("error", "添加失败: 工号已存在或其他错误");
@@ -194,16 +230,16 @@ public class AdminController {
 
     @GetMapping("/teacher/delete/{id}")
     public String deleteTeacher(@PathVariable int id, HttpSession session, RedirectAttributes ra) {
-        checkAdminRole(session);
-        adminService.deleteTeacher(id);
+        int adminId = checkAdminRole(session);
+        adminService.deleteTeacher(id, adminId);
         ra.addFlashAttribute("msg", "教师删除成功");
         return "redirect:/admin/teachers";
     }
 
     @GetMapping("/teacher/reset-pwd/{id}")
     public String resetTeacherPassword(@PathVariable int id, HttpSession session, RedirectAttributes ra) {
-        checkAdminRole(session);
-        adminService.resetTeacherPassword(id);
+        int adminId = checkAdminRole(session);
+        adminService.resetTeacherPassword(id, adminId);
         ra.addFlashAttribute("msg", "密码已重置");
         return "redirect:/admin/teachers";
     }

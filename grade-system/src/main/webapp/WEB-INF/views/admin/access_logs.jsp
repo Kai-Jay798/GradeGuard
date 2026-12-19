@@ -1,6 +1,7 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 <%@ taglib prefix="fmt" uri="http://java.sun.com/jsp/jstl/fmt" %>
+<%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions" %>
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
@@ -8,31 +9,96 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>访问日志 - 成绩管理系统</title>
   <link rel="stylesheet" href="${pageContext.request.contextPath}/static/css/style.css">
+  <link rel="stylesheet" href="${pageContext.request.contextPath}/static/css/access-logs.css">
 </head>
 <body>
 <jsp:include page="/WEB-INF/views/header.jsp"/>
-<main class="container py-4">
-  <div class="d-flex align-items-center justify-content-between mb-3">
+<c:url value="/admin/access-logs" var="logUrl"/>
+<main class="container audit-log">
+  <div class="audit-heading">
     <div>
-      <h1 class="h3">访问日志</h1>
-      <p class="text-secondary mb-0">最近 50 条记录，保留 30 天</p>
+      <h1>访问日志</h1>
+      <p>近 30 天 · 北京时间 · 结束时间包含所选分钟</p>
     </div>
-    <a class="btn btn-outline-primary" href="${pageContext.request.contextPath}/admin/access-logs">刷新记录</a>
+    <button type="submit" class="btn btn-outline-primary" form="filters">刷新记录</button>
   </div>
-  <div class="table-responsive border rounded bg-white">
+  <form id="filters" class="audit-filters" method="get" action="${logUrl}">
+    <label>开始时间
+      <input type="datetime-local" name="from" value="${fn:escapeXml(filters.from)}">
+    </label>
+    <label>结束时间
+      <input type="datetime-local" name="to" value="${fn:escapeXml(filters.to)}">
+    </label>
+    <label>来源标识
+      <input id="client" name="client" placeholder="前 4 至 32 位" minlength="4" maxlength="32"
+             pattern="[0-9A-Fa-f]{4,32}" value="${fn:escapeXml(filters.client)}">
+    </label>
+    <label>用户角色
+      <select name="role">
+        <option value="">全部角色</option>
+        <option value="admin" ${filters.role == 'admin' ? 'selected' : ''}>管理员</option>
+        <option value="teacher" ${filters.role == 'teacher' ? 'selected' : ''}>教师</option>
+        <option value="student" ${filters.role == 'student' ? 'selected' : ''}>学生</option>
+        <option value="anonymous" ${filters.role == 'anonymous' ? 'selected' : ''}>访客</option>
+      </select>
+    </label>
+    <label>请求方法
+      <input name="method" list="methods" maxlength="12" placeholder="全部方法" value="${fn:escapeXml(filters.method)}">
+      <datalist id="methods">
+        <option value="GET"></option><option value="POST"></option><option value="HEAD"></option>
+        <option value="PUT"></option><option value="DELETE"></option><option value="OPTIONS"></option>
+      </datalist>
+    </label>
+    <label>协议
+      <input name="protocol" list="protocols" maxlength="16" placeholder="全部协议" value="${fn:escapeXml(filters.protocol)}">
+      <datalist id="protocols">
+        <option value="HTTP/1.0"></option><option value="HTTP/1.1"></option><option value="HTTP/2.0"></option>
+      </datalist>
+    </label>
+    <label>HTTP 状态码
+      <input name="status" type="number" min="100" max="599" placeholder="例如 200" value="${fn:escapeXml(filters.status)}">
+    </label>
+    <div class="audit-actions">
+      <a href="${logUrl}" class="btn btn-outline-secondary">重置</a>
+      <button type="submit" class="btn btn-primary">筛选</button>
+    </div>
+  </form>
+  <div class="audit-summary">
+    <c:choose>
+      <c:when test="${not empty filterError}">
+        <strong role="alert" class="text-danger"><c:out value="${filterError}"/></strong>
+      </c:when>
+      <c:otherwise>
+        <strong>共 ${logPage.total} 条记录</strong>
+      </c:otherwise>
+    </c:choose>
+    <label>每页
+      <select name="size" form="filters" onchange="this.form.requestSubmit()">
+        <c:forEach items="10,20,50,100" var="size">
+          <option value="${size}" ${pageSize == size ? 'selected' : ''}>${size} 条</option>
+        </c:forEach>
+      </select>
+    </label>
+  </div>
+  <c:if test="${empty filterError}">
+  <div class="audit-table">
     <table class="table table-hover align-middle text-nowrap mb-0">
       <thead class="table-light">
-        <tr><th>编号</th><th>请求时间</th><th>角色</th><th>方法</th><th>路径</th>
+        <tr><th>编号</th><th>请求时间</th><th>来源标识</th><th>角色</th><th>方法</th><th>协议</th><th>路径</th>
           <th>HTTP 状态</th><th>处理结果</th><th class="text-end">耗时 (ms)</th></tr>
       </thead>
       <tbody>
-        <c:if test="${empty logs}">
-          <tr><td colspan="8" class="text-center py-4">暂无访问记录</td></tr>
+        <c:if test="${empty logPage.rows}">
+          <tr><td colspan="10" class="text-center py-4">没有符合条件的访问记录。<a href="${logUrl}">查看全部</a></td></tr>
         </c:if>
-        <c:forEach items="${logs}" var="entry">
+        <c:forEach items="${logPage.rows}" var="entry">
           <tr>
             <td><c:out value="${entry.log_id}"/></td>
             <td><fmt:formatDate value="${entry.started_at}" pattern="MM-dd HH:mm:ss" timeZone="Asia/Shanghai"/></td>
+            <td>
+              <button type="button" class="audit-source" title="筛选同一来源 ${fn:escapeXml(entry.client_ref)}"
+                      data-client="${fn:escapeXml(entry.client_ref)}"><c:out value="${fn:substring(entry.client_ref, 0, 8)}"/>…</button>
+            </td>
             <td>
               <c:choose>
                 <c:when test="${entry.user_role == 'admin'}">管理员</c:when>
@@ -42,6 +108,7 @@
               </c:choose>
             </td>
             <td><c:out value="${entry.http_method}"/></td>
+            <td><c:out value="${entry.protocol}"/></td>
             <td><code class="text-body"><c:out value="${entry.route}"/></code></td>
             <td><c:out value="${entry.status_code}"/></td>
             <td>
@@ -67,7 +134,35 @@
       </tbody>
     </table>
   </div>
+  <c:if test="${logPage.total > 0}">
+    <form method="get" action="${logUrl}" class="audit-pages" aria-label="日志分页">
+      <c:forEach items="${filters}" var="filter">
+        <input type="hidden" name="${fn:escapeXml(filter.key)}" value="${fn:escapeXml(filter.value)}">
+      </c:forEach>
+      <input type="hidden" name="size" value="${pageSize}">
+      <input type="hidden" name="snapshot" value="${logPage.snapshot}">
+      <span>第 ${logPage.number} / ${logPage.pages} 页</span>
+      <c:if test="${logPage.pages > 1}">
+        <label>跳至 <input type="number" name="jump" min="1" max="${logPage.pages}" required
+                         value="${logPage.number}" aria-label="目标页码"> 页</label>
+        <button class="btn btn-outline-primary" type="submit">跳转</button>
+        <button class="btn btn-outline-secondary" name="page" value="${logPage.number - 1}"
+                formnovalidate ${logPage.number == 1 ? 'disabled' : ''}>上一页</button>
+        <button class="btn btn-outline-secondary" name="page" value="${logPage.number + 1}"
+                formnovalidate ${logPage.number == logPage.pages ? 'disabled' : ''}>下一页</button>
+      </c:if>
+    </form>
+  </c:if>
+  </c:if>
 </main>
+<script>
+  document.querySelectorAll('.audit-source').forEach(button => {
+    button.addEventListener('click', () => {
+      document.getElementById('client').value = button.dataset.client;
+      document.getElementById('filters').requestSubmit();
+    });
+  });
+</script>
 <jsp:include page="/WEB-INF/views/footer.jsp"/>
 </body>
 </html>

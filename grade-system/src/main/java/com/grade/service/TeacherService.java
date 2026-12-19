@@ -1,5 +1,6 @@
 package com.grade.service;
 
+import com.grade.dao.AccountArchiveDao;
 import com.grade.dao.CourseDao;
 import com.grade.dao.TeacherDao;
 import com.grade.model.Course;
@@ -19,6 +20,9 @@ public class TeacherService {
 
     @Autowired
     private TeacherDao teacherDao;
+
+    @Autowired
+    private AccountArchiveDao archive;
 
     @Autowired
     private CourseDao courseDao;
@@ -48,7 +52,8 @@ public class TeacherService {
         if (teacher == null || !SecurityUtil.verifyPassword(oldPwd, teacher.getPassword())) {
             return false;
         }
-        return teacherDao.updatePassword(teacherId, newPwd) > 0;
+        return archive.withActor("teacher", teacherId,
+                () -> teacherDao.updatePassword(teacherId, newPwd)) > 0;
     }
 
     public int saveTeacher(Teacher teacher) {

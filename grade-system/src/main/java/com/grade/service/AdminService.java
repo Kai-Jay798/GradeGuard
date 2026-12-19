@@ -5,6 +5,8 @@ import com.grade.model.*;
 import com.grade.util.SecurityUtil;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Map;
@@ -22,8 +24,16 @@ public class AdminService {
     @Autowired
     private AccessLogDao accessLogDao;
 
-    public List<Map<String, Object>> recentAccessLogs() {
-        return accessLogDao.recent();
+    @Autowired
+    private AccountArchiveDao archive;
+
+    public List<Map<String, Object>> accountHistory(long before, int limit) {
+        return archive.findBefore(before, limit);
+    }
+
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+    public AccessLogPage searchAccessLogs(AccessLogQuery query) {
+        return accessLogDao.search(query);
     }
 
     @Autowired
@@ -58,34 +68,57 @@ public class AdminService {
 
     public List<College> getAllColleges() { return adminDao.findAllColleges(); }
     public int saveCollege(College college) { return adminDao.saveCollege(college); }
-    public int deleteCollege(int id) { return adminDao.deleteCollege(id); }
+    public int deleteCollege(int id, int adminId) {
+        return archive.withActor("admin", adminId, () -> adminDao.deleteCollege(id));
+    }
 
     // ===== Major CRUD =====
 
     public List<Major> getAllMajors() { return adminDao.findAllMajors(); }
     public int saveMajor(Major major) { return adminDao.saveMajor(major); }
-    public int deleteMajor(int id) { return adminDao.deleteMajor(id); }
+    public int deleteMajor(int id, int adminId) {
+        return archive.withActor("admin", adminId, () -> adminDao.deleteMajor(id));
+    }
 
     // ===== Class CRUD =====
 
     public List<ClassInfo> getAllClasses() { return adminDao.findAllClasses(); }
     public int saveClass(ClassInfo classInfo) { return adminDao.saveClass(classInfo); }
-    public int deleteClass(int id) { return adminDao.deleteClass(id); }
+    public int deleteClass(int id, int adminId) {
+        return archive.withActor("admin", adminId, () -> adminDao.deleteClass(id));
+    }
 
     // ===== Student CRUD =====
 
     public List<Student> getAllStudents() { return adminDao.findAllStudents(); }
-    public int saveStudent(Student student) { return adminDao.saveStudent(student); }
-    public int deleteStudent(int id) { return adminDao.deleteStudent(id); }
-    public int resetPassword(int studentId) { return adminDao.resetPassword(studentId); }
+    public int saveStudent(Student student, int adminId) {
+        return archive.withActor("admin", adminId, () -> adminDao.saveStudent(student));
+    }
+
+    public int deleteStudent(int id, int adminId) {
+        return archive.withActor("admin", adminId, () -> adminDao.deleteStudent(id));
+    }
+
+    public int resetPassword(int studentId, int adminId) {
+        return archive.withActor("admin", adminId, () -> adminDao.resetPassword(studentId));
+    }
 
     // ===== Teacher CRUD =====
 
     public List<Teacher> getAllTeachers() { return teacherDao.findAll(); }
-    public int saveTeacher(Teacher teacher) { return teacherDao.save(teacher); }
+    public int saveTeacher(Teacher teacher, int adminId) {
+        return archive.withActor("admin", adminId, () -> teacherDao.save(teacher));
+    }
+
     public int updateTeacher(Teacher teacher) { return teacherDao.update(teacher); }
-    public int deleteTeacher(int id) { return teacherDao.delete(id); }
-    public int resetTeacherPassword(int teacherId) { return teacherDao.resetPassword(teacherId); }
+
+    public int deleteTeacher(int id, int adminId) {
+        return archive.withActor("admin", adminId, () -> teacherDao.delete(id));
+    }
+
+    public int resetTeacherPassword(int teacherId, int adminId) {
+        return archive.withActor("admin", adminId, () -> teacherDao.resetPassword(teacherId));
+    }
 
     // ===== Course CRUD =====
 
