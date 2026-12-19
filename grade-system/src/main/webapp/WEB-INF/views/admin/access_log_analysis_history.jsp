@@ -18,6 +18,7 @@
   <div class="audit-heading">
     <div><h1>分析记录</h1><p>近 30 天内最近 50 次调用 · 北京时间 · 费用按高峰价估算</p></div>
     <div class="audit-actions">
+      <a class="btn btn-outline-primary" href="${logUrl}/analysis/evaluation">AI 评测</a>
       <a class="btn btn-outline-primary" href="${logUrl}/analysis/history">刷新记录</a>
       <a class="btn btn-outline-primary" href="${logUrl}">返回访问日志</a>
     </div>
@@ -37,9 +38,14 @@
                 <c:set var="detailId" value="${empty item.root_id ? item.analysis_id : item.root_id}"/>
                 <c:set var="anchor" value=""/>
                 <c:if test="${not empty item.root_id}"><c:set var="anchor" value="#turn-${item.turn_no}"/></c:if>
-                <td><a class="audit-detail-link" href="${logUrl}/analysis/history/<c:out value='${detailId}'/>${anchor}">
+                <c:set var="detailUrl" value="${logUrl}/analysis/history/${detailId}${anchor}"/>
+                <c:if test="${not empty item.evaluation_case}">
+                  <c:set var="detailUrl" value="${logUrl}/analysis/evaluation?run=${item.analysis_id}#answer"/>
+                </c:if>
+                <td><a class="audit-detail-link" href="<c:out value='${detailUrl}'/>">
                   <fmt:formatDate value="${item.started_at}" pattern="MM-dd HH:mm:ss.SSS" timeZone="Asia/Shanghai"/> 详情</a></td>
-                <td><c:choose><c:when test="${empty item.root_id}">首次分析</c:when>
+                <td><c:choose><c:when test="${not empty item.evaluation_case}">样例评测</c:when>
+                  <c:when test="${empty item.root_id}">首次分析</c:when>
                   <c:otherwise>第 ${item.turn_no} 轮追问</c:otherwise></c:choose></td>
                 <td>#<c:out value="${item.admin_id}"/></td><td><c:out value="${item.model}"/></td>
                 <td><c:out value="${item.message}"/></td>

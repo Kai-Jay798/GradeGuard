@@ -33,3 +33,19 @@ SET @analysis_upgrade = IF(
 PREPARE upgrade_analysis FROM @analysis_upgrade;
 EXECUTE upgrade_analysis;
 DEALLOCATE PREPARE upgrade_analysis;
+
+-- 合成样例与业务日志共用调用审计及配额。评测的 log_ids 仅在对应样例内有效。
+SET @evaluation_upgrade = IF(
+    EXISTS (SELECT 1 FROM information_schema.columns
+            WHERE table_schema = DATABASE() AND table_name = 'log_analysis' AND column_name = 'evaluation_case'),
+    'DO 0',
+    'ALTER TABLE log_analysis
+        ADD COLUMN evaluation_case VARCHAR(40),
+        ADD COLUMN review_value VARCHAR(12),
+        ADD COLUMN reviewer_id INT,
+        ADD COLUMN reviewed_at TIMESTAMP(3) NULL,
+        ADD INDEX idx_analysis_evaluation (evaluation_case, started_at)'
+);
+PREPARE upgrade_evaluation FROM @evaluation_upgrade;
+EXECUTE upgrade_evaluation;
+DEALLOCATE PREPARE upgrade_evaluation;

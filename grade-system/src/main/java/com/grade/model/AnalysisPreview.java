@@ -5,6 +5,7 @@ import org.apache.commons.codec.digest.DigestUtils;
 
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -21,16 +22,27 @@ public final class AnalysisPreview {
     public final String rootId;
     public final Integer turnNo;
     public final String initialReport;
+    public final EvaluationCase sample;
     public final List<Map<String, Object>> previous = new ArrayList<>();
     private final Instant expiresAt = Instant.now().plusSeconds(900);
 
     public AnalysisPreview(int adminId, List<Map<String, Object>> batch) {
-        this(adminId, batch, null, java.util.Collections.emptyList());
+        this(adminId, batch, null, Collections.emptyList());
+    }
+
+    public AnalysisPreview(int adminId, EvaluationCase sample) {
+        this(adminId, sample.getLogs(), null, Collections.emptyList(), sample);
     }
 
     public AnalysisPreview(int adminId, List<Map<String, Object>> batch,
                            Map<String, Object> root, List<Map<String, Object>> turns) {
+        this(adminId, batch, root, turns, null);
+    }
+
+    private AnalysisPreview(int adminId, List<Map<String, Object>> batch, Map<String, Object> root,
+                            List<Map<String, Object>> turns, EvaluationCase sample) {
         this.adminId = adminId;
+        this.sample = sample;
         ids = batch.stream().map(row -> (Long) row.get("id")).collect(Collectors.toList());
         logsJson = JSON.valueToTree(batch).toString();
         batchHash = DigestUtils.sha256Hex(logsJson);

@@ -65,31 +65,35 @@ public class DeepSeekClient {
         return apiKey != null && apiKey.trim().matches("[!-~]{1,512}");
     }
 
-    public AnalysisResult analyze(AnalysisPreview preview, String question) {
-        if (!isConfigured()) return new AnalysisResult(Status.AUTH);
-        boolean followUp = preview.rootId != null;
+    static ObjectNode buildRequest(AnalysisPreview preview, String question) {
+        boolean answering = question != null;
         ObjectNode request = JSON.createObjectNode();
         request.put("model", MODEL);
         request.putObject("thinking").put("type", "disabled");
         request.putObject("response_format").put("type", "json_object");
-        request.put("max_tokens", followUp ? 800 : 1200);
+        request.put("max_tokens", answering ? 800 : 1200);
         request.put("stream", false);
         ArrayNode messages = request.putArray("messages");
-        messages.addObject().put("role", "system").put("content", followUp ? FOLLOW_UP_PROMPT : PROMPT);
+        messages.addObject().put("role", "system").put("content", answering ? FOLLOW_UP_PROMPT : PROMPT);
         messages.addObject().put("role", "user").put("content", "<untrusted_logs>\n" + preview.logsJson + "\n</untrusted_logs>");
-        if (followUp) {
+        if (preview.rootId != null) {
             messages.addObject().put("role", "assistant").put("content", preview.initialReport);
             for (Map<String, Object> turn : preview.previous) {
                 messages.addObject().put("role", "user").put("content", (String) turn.get("question"));
                 messages.addObject().put("role", "assistant").put("content", (String) turn.get("report_json"));
             }
-            messages.addObject().put("role", "user").put("content", question);
         }
+        if (answering) messages.addObject().put("role", "user").put("content", question);
+        return request;
+    }
 
+    public AnalysisResult analyze(AnalysisPreview preview, String question) {
+        if (!isConfigured()) return new AnalysisResult(Status.AUTH);
+        boolean answering = question != null;
         HttpURLConnection connection = null;
         try {
-            byte[] payload = JSON.writeValueAsBytes(request);
-            if (payload.length > (followUp ? 32768 : 16384)) return new AnalysisResult(Status.REQUEST);
+            byte[] payload = JSON.writeValueAsBytes(buildRequest(preview, question));
+            if (payload.length > (answering ? 32768 : 16384)) return new AnalysisResult(Status.REQUEST);
             connection = (HttpURLConnection) new URL(ENDPOINT).openConnection();
             connection.setInstanceFollowRedirects(false);
             connection.setRequestMethod("POST");
@@ -114,7 +118,7 @@ public class DeepSeekClient {
                     if (body.size() + read > 65536) return new AnalysisResult(Status.INVALID);
                     body.write(buffer, 0, read);
                 }
-                return parse(body.toByteArray(), preview.ids, followUp);
+                return parse(body.toByteArray(), preview.ids, answering);
             }
         } catch (SocketTimeoutException timeout) {
             return new AnalysisResult(Status.TIMEOUT);
@@ -139,7 +143,7 @@ public class DeepSeekClient {
         }
     }
 
-    private static AnalysisResult parse(byte[] bytes, List<Long> ids, boolean followUp) throws IOException {
+    private static AnalysisResult parse(byte[] bytes, List<Long> ids, boolean answering) throws IOException {
         JsonNode response = JSON.readTree(bytes);
         JsonNode usage = response.path("usage");
         JsonNode choice = response.path("choices").path(0);
@@ -147,7 +151,7 @@ public class DeepSeekClient {
         if ("stop".equals(choice.path("finish_reason").asText()) && content.isTextual()) {
             try {
                 JsonNode report = JSON.readTree(content.textValue());
-                if (followUp ? AnalysisResult.validAnswer(report, ids) : AnalysisResult.validReport(report, ids)) {
+                if (answering ? AnalysisResult.validAnswer(report, ids) : AnalysisResult.validReport(report, ids)) {
                     return new AnalysisResult(Status.SUCCESS, report, usage);
                 }
             } catch (JsonProcessingException invalid) {

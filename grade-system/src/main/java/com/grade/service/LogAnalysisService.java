@@ -65,6 +65,10 @@ public class LogAnalysisService {
         if (rows.size() != ids.size()) {
             throw new IllegalArgumentException("部分日志不存在或已超过 30 天保留期，请重新选择。");
         }
+        return sanitize(rows);
+    }
+
+    static List<Map<String, Object>> sanitize(List<Map<String, Object>> rows) {
         Map<Object, String> sources = new HashMap<>();
         Map<Object, String> sessions = new HashMap<>();
         List<Map<String, Object>> batch = new ArrayList<>();
@@ -110,7 +114,7 @@ public class LogAnalysisService {
         return preview;
     }
 
-    private static String checkQuestion(String input) {
+    static String checkQuestion(String input) {
         if (input == null || input.length() > 200 || !input.matches("[^<>`\\p{Cc}\\p{Cf}]+")
                 || input.trim().isEmpty() || input.matches("[\\p{Z}\\s]+")) {
             throw new IllegalArgumentException("请输入 1 到 200 个字符的单行问题，请使用纯文本。");
@@ -123,13 +127,17 @@ public class LogAnalysisService {
 
     public String analyze(AnalysisPreview preview, String input) {
         if (!isConfigured()) throw new IllegalStateException("请先配置本机 DeepSeek API Key。");
-        boolean followUp = preview.rootId != null;
-        String question = followUp ? checkQuestion(input) : null;
-        if (!preview.logsJson.equals(JSON.valueToTree(load(preview.ids)).toString())) {
+        String question = null;
+        if (preview.sample != null) {
+            question = checkQuestion(preview.sample.getQuestion());
+        } else if (preview.rootId != null) {
+            question = checkQuestion(input);
+        }
+        if (preview.sample == null && !preview.logsJson.equals(JSON.valueToTree(load(preview.ids)).toString())) {
             throw new IllegalArgumentException("所选日志已变化，请重新核对后提交。");
         }
         String id = UUID.randomUUID().toString();
-        String version = followUp ? DeepSeekClient.FOLLOW_UP_VERSION : DeepSeekClient.PROMPT_VERSION;
+        String version = question == null ? DeepSeekClient.PROMPT_VERSION : DeepSeekClient.FOLLOW_UP_VERSION;
         if (!history.reserve(id, DeepSeekClient.MODEL, version, preview, question)) {
             throw new IllegalStateException("已达到本机调用上限（每分钟 5 次、每 24 小时 60 次），请稍后再试。");
         }
@@ -169,13 +177,13 @@ public class LogAnalysisService {
         return row;
     }
 
-    private static void readReport(Map<String, Object> row, List<Long> ids) {
+    static void readReport(Map<String, Object> row, List<Long> ids) {
         AnalysisResult.Status status = statusOf(row);
         row.put("message", status.getMessage());
         if (status != AnalysisResult.Status.SUCCESS) return;
         try {
             JsonNode report = JSON.readTree((String) row.get("report_json"));
-            if (row.get("root_id") == null) {
+            if (row.get("root_id") == null && row.get("evaluation_case") == null) {
                 if (!AnalysisResult.validReport(report, ids)) throw new IllegalArgumentException();
             } else {
                 checkQuestion((String) row.get("question"));

@@ -23,6 +23,7 @@
       <p>近 30 天 · 北京时间 · 结束时间包含所选分钟</p>
     </div>
     <div class="audit-actions">
+      <a href="${logUrl}/analysis/evaluation" class="btn btn-outline-primary">AI 评测</a>
       <a href="${logUrl}/analysis/history" class="btn btn-outline-primary">分析记录</a>
       <a href="${logUrl}/statistics" class="btn btn-outline-primary">日志统计</a>
       <button type="submit" class="btn btn-outline-primary" form="filters">刷新记录</button>

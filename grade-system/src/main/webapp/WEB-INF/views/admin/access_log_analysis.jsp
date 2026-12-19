@@ -38,6 +38,7 @@
       <c:if test="${not empty record.report}">
         <a class="btn btn-primary" href="#conversation">分析对话<c:if test="${not empty record.turns}"> · ${fn:length(record.turns)} 轮</c:if></a>
       </c:if>
+      <a class="btn btn-outline-primary" href="${logUrl}/analysis/evaluation">AI 评测</a>
       <a class="btn btn-outline-primary" href="${logUrl}/analysis/history">分析记录</a>
       <a class="btn btn-outline-primary" href="${fn:escapeXml(backUrl)}">返回访问日志</a>
     </div>

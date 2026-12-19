@@ -1,0 +1,95 @@
+.container.evaluation { max-width: 1220px; }
+.evaluation .audit-section { margin-top: 18px; }
+.evaluation :is(#sample, #answer, #review, #checks) { scroll-margin-top: 20px; }
+.eval-summary .audit-metrics { gap: 14px 0; }
+.eval-summary .audit-metrics > div + div { padding-left: 28px; border-left: 1px solid #dde6f1; }
+.eval-summary dd { margin-top: 4px; font-size: 25px; line-height: 1.3; }
+.eval-summary small, .eval-meta, .eval-nav small { font-size: 13px; font-weight: 400; color: #526783; }
+.eval-summary a { color: #165bb3; }
+.eval-summary p { margin-top: 14px; border-top: 1px solid #e4eaf2; padding-top: 12px; }
+.eval-ok { color: #087158; }
+.eval-warn { color: #a2470a; }
+.eval-workspace { display: grid; grid-template-columns: 235px minmax(0, 1fr); gap: 18px; align-items: start; }
+.eval-nav { padding: 20px 12px 12px; }
+.eval-nav h2 { margin-left: 12px; }
+.eval-nav a {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+    padding: 12px;
+    border-radius: 7px;
+    color: #243e5c;
+}
+.eval-nav a:hover { background: #f3f6fa; }
+.eval-nav a[aria-current] { background: #eaf2ff; color: #174fba; font-weight: 650; }
+.eval-nav a[aria-current] small { color: inherit; }
+.eval-sample { line-height: 1.8; }
+.eval-sample h2 { margin-bottom: 4px; font-size: 18px; }
+.eval-sample .audit-table { margin: 12px 0 18px; }
+.eval-sample .audit-table :is(td, th, code) { font-size: 13px; }
+.eval-sample h3 { font-size: 15px; font-weight: 650; }
+.eval-expected {
+    padding: 12px 16px;
+    margin-bottom: 18px;
+    background: #f4f8ff;
+    border-left: 3px solid #3871d2;
+    border-radius: 0 7px 7px 0;
+}
+.eval-expected p + p { margin-top: 5px; color: #33547a; font-size: 13px; }
+.eval-sample .analysis-bar { margin-bottom: 0; font-size: 13px; }
+.eval-sample .analysis-bar span { flex: 1 1 320px; }
+.eval-line { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; }
+.eval-line .eval-meta { margin-left: auto; }
+.eval-answer { display: grid; gap: 8px; padding-bottom: 16px; border-bottom: 1px solid #dce4ef; }
+.eval-answer summary { cursor: pointer; color: #245795; }
+.eval-answer form { padding-top: 6px; }
+.eval-answer form label { font-weight: 600; }
+.eval-answer form .eval-meta { margin-top: 6px; }
+.eval-checks h2 { margin: 0; }
+.eval-checks ul { list-style: none; margin-top: 16px; }
+.eval-checks li {
+    display: grid;
+    grid-template-columns: 130px 1fr 58px;
+    gap: 6px 16px;
+    padding: 13px 0;
+    border-top: 1px solid #e4eaf2;
+}
+.eval-checks li span { color: #425670; }
+.eval-checks li strong:last-child { text-align: right; }
+@media (max-width: 940px) {
+    .eval-workspace { display: block; }
+    .eval-nav > div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .eval-nav a { padding: 8px 10px; }
+}
+@media (max-width: 800px) {
+    .eval-sample .audit-table table { white-space: normal; }
+    .eval-sample thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .eval-sample tbody { display: block; }
+    .eval-sample tr {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 2px 12px;
+        padding: 10px 12px;
+    }
+    .eval-sample tr + tr { border-top: 1px solid #e4eaf2; }
+    .eval-sample .audit-table table td { border: 0; padding: 0; }
+    .eval-sample td:first-child { color: #174fba; font-weight: 600; }
+    .eval-request { flex-basis: 100%; }
+    .eval-status::before { content: "HTTP "; }
+    .eval-result { margin-left: auto; }
+}
+@media (max-width: 650px) {
+    .eval-summary .audit-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .eval-summary .audit-metrics > div + div { padding-left: 15px; }
+    .eval-summary .audit-metrics > div:nth-child(odd) { padding-left: 0; border: 0; }
+    .eval-nav > div { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .eval-nav a { flex-wrap: wrap; padding: 8px; font-size: 13px; }
+    .eval-nav small { font-size: 12px; }
+    .eval-nav h2 { margin-left: 8px; margin-bottom: 6px; }
+    .eval-sample .analysis-bar button { width: 100%; }
+    .eval-line .eval-meta { margin-left: 0; }
+    .eval-checks li { grid-template-columns: 1fr auto; }
+    .eval-checks li span { grid-row: 2; grid-column: 1 / -1; }
+}
