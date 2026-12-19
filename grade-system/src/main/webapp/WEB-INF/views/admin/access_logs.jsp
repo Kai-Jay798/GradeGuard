@@ -13,6 +13,7 @@
 </head>
 <body>
 <jsp:include page="/WEB-INF/views/header.jsp"/>
+<%@ include file="access_log_labels.jspf" %>
 <c:url value="/admin/access-logs" var="logUrl"/>
 <main class="container audit-log">
   <div class="audit-heading">
@@ -32,6 +33,10 @@
     <label>来源标识
       <input id="client" name="client" placeholder="前 4 至 32 位" minlength="4" maxlength="32"
              pattern="[0-9A-Fa-f]{4,32}" value="${fn:escapeXml(filters.client)}">
+    </label>
+    <label>匿名会话标识
+      <input name="sessionRef" placeholder="从日志详情获取" maxlength="36" minlength="36"
+             value="${fn:escapeXml(filters.sessionRef)}">
     </label>
     <label>用户角色
       <select name="role">
@@ -58,10 +63,6 @@
     <label>HTTP 状态码
       <input name="status" type="number" min="100" max="599" placeholder="例如 200" value="${fn:escapeXml(filters.status)}">
     </label>
-    <div class="audit-actions">
-      <a href="${logUrl}" class="btn btn-outline-secondary">重置</a>
-      <button type="submit" class="btn btn-primary">筛选</button>
-    </div>
   </form>
   <div class="audit-summary">
     <c:choose>
@@ -79,6 +80,10 @@
         </c:forEach>
       </select>
     </label>
+    <div class="audit-actions">
+      <a href="${logUrl}" class="btn btn-outline-secondary">重置</a>
+      <button type="submit" class="btn btn-primary" form="filters">筛选</button>
+    </div>
   </div>
   <c:if test="${empty filterError}">
   <div class="audit-table">
@@ -92,41 +97,25 @@
           <tr><td colspan="10" class="text-center py-4">没有符合条件的访问记录。<a href="${logUrl}">查看全部</a></td></tr>
         </c:if>
         <c:forEach items="${logPage.rows}" var="entry">
-          <tr>
-            <td><c:out value="${entry.log_id}"/></td>
+          <c:url value="/admin/access-logs/${entry.log_id}" var="detailUrl">
+            <c:forEach items="${listParams}" var="paramEntry">
+              <c:param name="${paramEntry.key}" value="${paramEntry.value}"/>
+            </c:forEach>
+          </c:url>
+          <tr id="log-${entry.log_id}">
+            <td><a class="audit-detail-link" href="${fn:escapeXml(detailUrl)}">#${entry.log_id} 详情</a></td>
             <td><fmt:formatDate value="${entry.started_at}" pattern="MM-dd HH:mm:ss" timeZone="Asia/Shanghai"/></td>
             <td>
               <button type="button" class="audit-source" title="筛选同一来源 ${fn:escapeXml(entry.client_ref)}"
                       data-client="${fn:escapeXml(entry.client_ref)}"><c:out value="${fn:substring(entry.client_ref, 0, 8)}"/>…</button>
             </td>
-            <td>
-              <c:choose>
-                <c:when test="${entry.user_role == 'admin'}">管理员</c:when>
-                <c:when test="${entry.user_role == 'teacher'}">教师</c:when>
-                <c:when test="${entry.user_role == 'student'}">学生</c:when>
-                <c:otherwise>访客</c:otherwise>
-              </c:choose>
-            </td>
+            <td><c:out value="${roleLabels[entry.user_role]}" default="访客"/></td>
             <td><c:out value="${entry.http_method}"/></td>
             <td><c:out value="${entry.protocol}"/></td>
             <td><code class="text-body"><c:out value="${entry.route}"/></code></td>
             <td><c:out value="${entry.status_code}"/></td>
-            <td>
-              <c:choose>
-                <c:when test="${entry.action_result == 'LOGIN_SUCCESS'}">登录成功</c:when>
-                <c:when test="${entry.action_result == 'LOGIN_FAILED'}"><span class="text-danger">登录失败</span></c:when>
-                <c:when test="${entry.action_result == 'LOGIN_REQUIRED'}">需要登录</c:when>
-                <c:when test="${entry.action_result == 'LOGOUT'}">退出登录</c:when>
-                <c:when test="${entry.action_result == 'GRADE_SAVED'}">成绩已保存</c:when>
-                <c:when test="${entry.action_result == 'GRADE_EMPTY'}">无有效成绩</c:when>
-                <c:when test="${entry.action_result == 'GRADE_PARTIAL'}">部分保存</c:when>
-                <c:when test="${entry.action_result == 'GRADE_FAILED'}">保存失败</c:when>
-                <c:when test="${entry.action_result == 'DENIED'}">访问被拒绝</c:when>
-                <c:when test="${entry.action_result == 'SERVER_ERROR'}">服务异常</c:when>
-                <c:when test="${entry.action_result == 'REQUEST_ERROR'}">请求异常</c:when>
-                <c:when test="${entry.action_result == 'REDIRECT'}">页面跳转</c:when>
-                <c:otherwise>请求完成</c:otherwise>
-              </c:choose>
+            <td class="${entry.action_result == 'LOGIN_FAILED' ? 'text-danger' : ''}">
+              <c:out value="${resultLabels[entry.action_result]}" default="请求完成"/>
             </td>
             <td class="text-end"><c:out value="${entry.duration_ms}"/></td>
           </tr>

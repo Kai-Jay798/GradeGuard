@@ -1,0 +1,11 @@
+<%@ page pageEncoding="UTF-8" %>
+<c:set var="roleLabels" value="${{
+    'admin':'管理员', 'teacher':'教师', 'student':'学生', 'anonymous':'访客'
+}}"/>
+<c:set var="resultLabels" value="${{
+    'LOGIN_SUCCESS':'登录成功', 'LOGIN_FAILED':'登录失败', 'LOGIN_REQUIRED':'需要登录',
+    'LOGOUT':'退出登录', 'GRADE_SAVED':'成绩已保存', 'GRADE_EMPTY':'无有效成绩',
+    'GRADE_PARTIAL':'部分保存', 'GRADE_FAILED':'保存失败', 'DENIED':'访问被拒绝',
+    'SERVER_ERROR':'服务异常', 'REQUEST_ERROR':'请求异常', 'REDIRECT':'页面跳转',
+    'HTTP_OK':'请求完成'
+}}"/>

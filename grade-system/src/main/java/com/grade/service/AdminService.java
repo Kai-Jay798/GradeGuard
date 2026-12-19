@@ -36,6 +36,10 @@ public class AdminService {
         return accessLogDao.search(query);
     }
 
+    public Map<String, Object> getAccessLog(long logId) {
+        return accessLogDao.findRecent(logId);
+    }
+
     @Autowired
     private StudentDao studentDao;
 

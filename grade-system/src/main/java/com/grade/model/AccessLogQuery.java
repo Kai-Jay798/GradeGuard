@@ -23,7 +23,7 @@ public final class AccessLogQuery {
     public final long snapshot;
 
     public AccessLogQuery(Map<String, String> params) {
-        for (String key : new String[]{"from", "to", "client", "role", "method", "protocol", "status"}) {
+        for (String key : new String[]{"from", "to", "client", "sessionRef", "role", "method", "protocol", "status"}) {
             String value = params.getOrDefault(key, "").trim();
             if (!value.isEmpty()) filters.put(key, value);
         }
@@ -33,6 +33,7 @@ public final class AccessLogQuery {
             throw new IllegalArgumentException("开始时间不能晚于结束时间。");
         }
         validate("client", "[0-9a-fA-F]{4,32}", "来源标识请填写开头 4 至 32 位十六进制字符。");
+        validate("sessionRef", "(?i)[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}", "请填写完整的匿名会话标识。");
         validate("role", "student|teacher|admin|anonymous", "请选择有效的用户角色。");
         validate("status", "[1-5][0-9]{2}", "HTTP 状态码应为 100 至 599 的整数。");
         for (String key : new String[]{"method", "protocol"}) {
@@ -48,6 +49,18 @@ public final class AccessLogQuery {
         page = positiveNumber(params.getOrDefault("page", params.getOrDefault("jump", "1")), "页码无效。");
         snapshot = positiveNumber(params.getOrDefault("snapshot", Long.toString(Long.MAX_VALUE)),
                 "记录范围无效，请重新筛选。");
+    }
+
+    public Map<String, String> listParameters(long pageNumber, long maxLogId) {
+        Map<String, String> params = new LinkedHashMap<>(filters);
+        params.put("size", Integer.toString(size));
+        params.put("page", Long.toString(pageNumber));
+        if (maxLogId != Long.MAX_VALUE) params.put("snapshot", Long.toString(maxLogId));
+        return params;
+    }
+
+    public static long parseLogId(String value) {
+        return positiveNumber(value, "日志编号无效。");
     }
 
     private void validate(String key, String pattern, String message) {

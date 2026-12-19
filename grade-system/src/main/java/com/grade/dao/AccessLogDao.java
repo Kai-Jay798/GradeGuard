@@ -15,6 +15,8 @@ import java.util.Map;
 
 @Repository
 public class AccessLogDao {
+    private static final String LOG_FIELDS = "log_id, started_at, client_ref, user_role, http_method, "
+            + "protocol, route, status_code, duration_ms, action_result";
     private final JdbcTemplate jdbc;
     private final NamedParameterJdbcTemplate named;
 
@@ -32,6 +34,13 @@ public class AccessLogDao {
                 started, source, sessionRef, role, method, protocol, route, status, elapsed, result);
     }
 
+    public Map<String, Object> findRecent(long logId) {
+        List<Map<String, Object>> rows = jdbc.queryForList(
+                "SELECT " + LOG_FIELDS + ", session_ref FROM access_log "
+                + "WHERE log_id = ? AND started_at >= CURRENT_TIMESTAMP(3) - INTERVAL 30 DAY", logId);
+        return rows.isEmpty() ? null : rows.get(0);
+    }
+
     public AccessLogPage search(AccessLogQuery query) {
         Map<String, Object> params = new HashMap<>(query.filters);
         params.put("snapshot", query.snapshot);
@@ -47,6 +56,7 @@ public class AccessLogDao {
             params.put("endExclusive", query.endExclusive);
         }
         if (params.containsKey("client")) where += " AND client_ref LIKE CONCAT(:client, '%')";
+        if (params.containsKey("sessionRef")) where += " AND session_ref = :sessionRef";
         if (params.containsKey("role")) where += " AND user_role = :role";
         if (params.containsKey("method")) where += " AND http_method = :method";
         if (params.containsKey("protocol")) where += " AND protocol = :protocol";
@@ -64,8 +74,7 @@ public class AccessLogDao {
         params.put("size", query.size);
         params.put("offset", (page - 1) * query.size);
         List<Map<String, Object>> rows = named.queryForList(
-                "SELECT log_id, started_at, client_ref, user_role, http_method, protocol, route, "
-                + "status_code, duration_ms, action_result" + where
+                "SELECT " + LOG_FIELDS + where
                 + " ORDER BY log_id DESC LIMIT :size OFFSET :offset", params);
         return new AccessLogPage(rows, total, page, pages, snapshot);
     }

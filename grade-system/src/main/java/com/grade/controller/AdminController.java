@@ -60,10 +60,37 @@ public class AdminController {
             model.addAttribute("pageSize", params.getOrDefault("size", "50"));
             return "admin/access_logs";
         }
+        AccessLogPage page = adminService.searchAccessLogs(query);
         model.addAttribute("filters", query.filters);
         model.addAttribute("pageSize", query.size);
-        model.addAttribute("logPage", adminService.searchAccessLogs(query));
+        model.addAttribute("logPage", page);
+        model.addAttribute("listParams", query.listParameters(page.getNumber(), page.getSnapshot()));
         return "admin/access_logs";
+    }
+
+    @GetMapping("/access-logs/{logId}")
+    public String accessLogDetail(@PathVariable("logId") String logId, @RequestParam Map<String, String> params,
+                                  HttpSession session, HttpServletResponse response, Model model) {
+        checkAdminRole(session);
+        response.setHeader("Cache-Control", "no-store");
+        long id;
+        try {
+            AccessLogQuery query = new AccessLogQuery(params);
+            model.addAttribute("listParams", query.listParameters(query.page, query.snapshot));
+            id = AccessLogQuery.parseLogId(logId);
+        } catch (IllegalArgumentException invalid) {
+            response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+            model.addAttribute("detailError", invalid.getMessage());
+            return "admin/access_log_detail";
+        }
+        Map<String, Object> entry = adminService.getAccessLog(id);
+        if (entry == null) {
+            response.setStatus(HttpServletResponse.SC_NOT_FOUND);
+            model.addAttribute("detailError", "未找到这条日志。记录可能已超过 30 天保留期。");
+        } else {
+            model.addAttribute("entry", entry);
+        }
+        return "admin/access_log_detail";
     }
 
     @GetMapping("/account-archive")
