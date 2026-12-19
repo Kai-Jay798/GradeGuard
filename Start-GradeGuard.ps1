@@ -11,6 +11,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $deepSeekPath = Join-Path $PSScriptRoot '.runtime\deepseek.dpapi'
 if ($ConfigureDeepSeek) {
+    Import-Module Microsoft.PowerShell.Security
     $apiKey = Read-Host 'DeepSeek API Key' -AsSecureString
     if ($apiKey.Length -eq 0) { throw 'API key required.' }
     New-Item -ItemType Directory -Force -Path (Split-Path -Parent $deepSeekPath) | Out-Null
