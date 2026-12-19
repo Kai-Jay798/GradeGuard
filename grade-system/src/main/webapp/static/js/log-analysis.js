@@ -28,13 +28,45 @@ if (selection && selectPage) {
     updateSelection();
 }
 
-const confirmation = document.getElementById('analysis-confirm');
-if (confirmation) {
-    confirmation.addEventListener('submit', () => {
-        confirmation.querySelector('button').disabled = true;
-        confirmation.querySelector('[role="status"]').textContent = '正在分析，请稍候…';
+const questionForm = document.getElementById('analysis-question');
+if (questionForm) {
+    const input = questionForm.elements.question;
+    const length = document.getElementById('question-length');
+    const suggestions = questionForm.querySelector('.chat-suggestions');
+
+    function updateQuestion() {
+        length.textContent = `${input.value.length} / ${input.maxLength}`;
+        input.setCustomValidity(input.value && !input.value.trim() ? '请输入问题。' : '');
+    }
+
+    suggestions.hidden = false;
+    suggestions.querySelectorAll('button').forEach(button => {
+        button.addEventListener('click', () => {
+            input.value = button.textContent;
+            updateQuestion();
+            input.focus();
+        });
+    });
+    input.addEventListener('input', updateQuestion);
+    updateQuestion();
+}
+
+const analysisForm = questionForm || document.getElementById('analysis-confirm');
+if (analysisForm) {
+    const submit = analysisForm.querySelector('button[type="submit"]');
+    analysisForm.addEventListener('submit', event => {
+        if (submit.disabled) {
+            event.preventDefault();
+            return;
+        }
+        submit.disabled = true;
+        analysisForm.querySelector('[role="status"]').textContent = questionForm ? '正在生成回答，请稍候…' : '正在分析，请稍候…';
+        if (questionForm) {
+            questionForm.elements.question.readOnly = true;
+            questionForm.querySelector('.chat-suggestions').hidden = true;
+        }
     });
     window.addEventListener('pageshow', event => {
-        if (event.persisted && confirmation.querySelector('button').disabled) location.reload();
+        if (event.persisted && submit.disabled) location.reload();
     });
 }

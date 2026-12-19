@@ -149,6 +149,55 @@
 .analysis-report .risk-high { color: #ae2337; }
 .analysis-report .risk-medium { color: #9a5506; }
 .analysis-report .risk-low { color: #08765d; }
+.analysis-chat, .chat-turn, #ask { scroll-margin-top: 18px; }
+.analysis-chat { line-height: 1.75; }
+.analysis-chat .chat-heading, .chat-answer h3, .chat-evidence, .chat-suggestions:not([hidden]) {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+}
+.analysis-chat .chat-heading { justify-content: space-between; }
+.analysis-chat .chat-heading h2, .analysis-chat .analysis-bar { margin: 0; }
+.chat-heading span, .chat-uncertainty, .chat-question h3, .chat-answer details, #chat-scope {
+    color: #526783;
+    font-size: 13px;
+}
+.chat-turn, #ask { border-top: 1px solid #e1e8f1; margin-top: 16px; padding-top: 18px; }
+.chat-question {
+    max-width: 87%;
+    width: fit-content;
+    margin-left: auto;
+    border-radius: 12px 12px 2px 12px;
+    background: #eaf2ff;
+    padding: 10px 16px;
+}
+.chat-question h3 { font-weight: 500; }
+.chat-answer { margin-top: 16px; }
+.chat-answer h3, #analysis-question label { font-size: 15px; font-weight: 600; margin-bottom: 6px; }
+.chat-answer h3 span { font-weight: 500; font-size: 13px; color: #14634f; }
+.chat-evidence, .chat-uncertainty, .chat-answer details { margin-top: 10px; }
+.chat-evidence a, .chat-suggestions button {
+    color: #164fae;
+    border-radius: 6px;
+    border: 1px solid #cadbf4;
+    padding: 3px 9px;
+    background: #f6f9ff;
+    cursor: pointer;
+    font: inherit;
+    font-size: 13px;
+}
+.chat-evidence a:hover, .chat-suggestions button:hover { background: #e7f0ff; }
+.chat-turn:target .chat-question { box-shadow: inset 3px 0 #255edc; }
+.analysis-chat summary { cursor: pointer; width: fit-content; color: #245795; }
+.analysis-chat details[open] summary { margin-bottom: 6px; }
+#analysis-question { display: grid; gap: 12px; }
+#analysis-question label { margin: 0; }
+.chat-input { position: relative; }
+#question { width: 100%; padding: 12px 80px 12px 12px; }
+#question-length { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: #536882; font-size: 12px; }
+#chat-scope { flex: 1 1 320px; }
+#ask [role="alert"] { margin-bottom: 12px; }
 .audit-detail-link, .audit-refs a { color: #135bbc; font-weight: 600; }
 .audit-source {
     background: transparent;
@@ -203,4 +252,7 @@
     .audit-section { padding: 16px; }
     .audit-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .audit-refs > div { grid-template-columns: minmax(0, 1fr); }
+    .chat-question { max-width: 100%; }
+    #analysis-question .btn { width: 100%; }
+    #question { font-size: 16px; }
 }

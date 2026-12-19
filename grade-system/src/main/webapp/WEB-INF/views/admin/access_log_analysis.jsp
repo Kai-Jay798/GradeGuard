@@ -35,6 +35,9 @@
       </c:if>
     </div>
     <div class="audit-actions">
+      <c:if test="${not empty record.report}">
+        <a class="btn btn-primary" href="#conversation">分析对话<c:if test="${not empty record.turns}"> · ${fn:length(record.turns)} 轮</c:if></a>
+      </c:if>
       <a class="btn btn-outline-primary" href="${logUrl}/analysis/history">分析记录</a>
       <a class="btn btn-outline-primary" href="${fn:escapeXml(backUrl)}">返回访问日志</a>
     </div>
@@ -126,10 +129,11 @@
               </dd></div>
             </dl>
           </section>
+          <%@ include file="access_log_conversation.jspf" %>
         </c:otherwise>
       </c:choose>
       <section class="audit-section analysis-report">
-        <h2>调用详情</h2>
+        <h2>首次分析调用详情</h2>
         <dl class="audit-refs">
           <div><dt>本次日志</dt><dd>
             <c:forEach items="${record.logIds}" var="logId"><a href="${logUrl}/${logId}">#${logId}</a></c:forEach>

@@ -7,10 +7,12 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.grade.dao.AccessLogDao;
 import com.grade.dao.LogAnalysisDao;
 import com.grade.model.AccessLogQuery;
+import com.grade.model.AnalysisPreview;
 import com.grade.model.AnalysisResult;
 import org.springframework.stereotype.Service;
 
 import java.sql.Timestamp;
+import java.text.Normalizer;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -19,11 +21,15 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
-import java.util.stream.Collectors;
+import java.util.regex.Pattern;
 
 @Service
 public class LogAnalysisService {
     public static final int MAX_LOGS = 20;
+    private static final Pattern SENSITIVE = Pattern.compile(
+            "sk-[a-z0-9_-]{8,}|bearer\\s+\\S+|[a-z0-9_-]{28,}|\\d{7,}|[\\w.+-]+@[\\w.-]+"
+            + "|(?:\\d{1,3}\\.){3}\\d{1,3}|(?:密码|口令|密钥|令牌|password|api[_ -]?key|token|cookie|jsessionid)\\s*[:=]\\s*\\S+",
+            Pattern.CASE_INSENSITIVE);
     private static final ObjectMapper JSON = new ObjectMapper();
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss.SSS")
             .withZone(AccessLogQuery.SHANGHAI);
@@ -86,22 +92,51 @@ public class LogAnalysisService {
         return value != null && value.matches(pattern) ? value : "UNKNOWN";
     }
 
-    public String analyze(int adminId, List<Map<String, Object>> preview) {
+    @SuppressWarnings("unchecked")
+    public AnalysisPreview followUp(int adminId, Map<String, Object> record) {
+        if (record.get("report") == null) throw new IllegalArgumentException("请先完成日志分析。");
+        List<Map<String, Object>> turns = (List<Map<String, Object>>) record.get("turns");
+        if (!turns.isEmpty() && "RUNNING".equals(turns.get(turns.size() - 1).get("status"))) {
+            throw new IllegalArgumentException("正在生成回答，请稍后刷新。");
+        }
+        List<Long> ids = (List<Long>) record.get("logIds");
+        AnalysisPreview preview = new AnalysisPreview(adminId, load(ids), record, turns);
+        // 旧版报告首次追问时建立指纹，此后只允许使用相同的脱敏记录。
+        Object expected = record.get("batch_hash");
+        if (expected == null && !turns.isEmpty()) expected = turns.get(0).get("batch_hash");
+        if (expected != null && !preview.batchHash.equals(expected)) {
+            throw new IllegalArgumentException("本批日志内容已变更，请重新发起分析。");
+        }
+        return preview;
+    }
+
+    private static String checkQuestion(String input) {
+        if (input == null || input.length() > 200 || !input.matches("[^<>`\\p{Cc}\\p{Cf}]+")
+                || input.trim().isEmpty() || input.matches("[\\p{Z}\\s]+")) {
+            throw new IllegalArgumentException("请输入 1 到 200 个字符的单行问题，请使用纯文本。");
+        }
+        if (SENSITIVE.matcher(Normalizer.normalize(input, Normalizer.Form.NFKC)).find()) {
+            throw new IllegalArgumentException("问题可能含有敏感信息，请改用日志编号、来源 C 或会话 S 代号。");
+        }
+        return input.trim();
+    }
+
+    public String analyze(AnalysisPreview preview, String input) {
         if (!isConfigured()) throw new IllegalStateException("请先配置本机 DeepSeek API Key。");
-        List<Long> ids = preview.stream().map(row -> (Long) row.get("id")).collect(Collectors.toList());
-        List<Map<String, Object>> current = load(ids);
-        if (!preview.equals(current)) {
+        boolean followUp = preview.rootId != null;
+        String question = followUp ? checkQuestion(input) : null;
+        if (!preview.logsJson.equals(JSON.valueToTree(load(preview.ids)).toString())) {
             throw new IllegalArgumentException("所选日志已变化，请重新核对后提交。");
         }
         String id = UUID.randomUUID().toString();
-        String data = JSON.valueToTree(current).toString();
-        if (!history.reserve(id, adminId, DeepSeekClient.MODEL, DeepSeekClient.PROMPT_VERSION, ids.toString())) {
+        String version = followUp ? DeepSeekClient.FOLLOW_UP_VERSION : DeepSeekClient.PROMPT_VERSION;
+        if (!history.reserve(id, DeepSeekClient.MODEL, version, preview, question)) {
             throw new IllegalStateException("已达到本机调用上限（每分钟 5 次、每 24 小时 60 次），请稍后再试。");
         }
         long started = System.nanoTime();
         AnalysisResult result = new AnalysisResult(AnalysisResult.Status.INTERRUPTED);
         try {
-            result = client.analyze(ids, data);
+            result = client.analyze(preview, question);
         } finally {
             history.finish(id, result, TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - started));
         }
@@ -119,20 +154,37 @@ public class LogAnalysisService {
     public Map<String, Object> find(String id) {
         Map<String, Object> row = history.find(id);
         if (row == null) return null;
-        AnalysisResult.Status status = statusOf(row);
-        row.put("message", status.getMessage());
         try {
             List<Long> ids = JSON.readValue((String) row.get("ids"), new TypeReference<List<Long>>() {});
             row.put("logIds", ids);
-            if (status == AnalysisResult.Status.SUCCESS) {
-                JsonNode report = JSON.readTree((String) row.get("report_json"));
-                if (!AnalysisResult.validReport(report, ids)) throw new IllegalArgumentException();
-                row.put("report", JSON.convertValue(report, Map.class));
+            readReport(row, ids);
+            if (row.get("report") != null) {
+                List<Map<String, Object>> turns = history.turns((String) row.get("analysis_id"));
+                for (Map<String, Object> turn : turns) readReport(turn, ids);
+                row.put("turns", turns);
             }
         } catch (JsonProcessingException | IllegalArgumentException invalid) {
             row.put("message", AnalysisResult.Status.INVALID.getMessage());
         }
         return row;
+    }
+
+    private static void readReport(Map<String, Object> row, List<Long> ids) {
+        AnalysisResult.Status status = statusOf(row);
+        row.put("message", status.getMessage());
+        if (status != AnalysisResult.Status.SUCCESS) return;
+        try {
+            JsonNode report = JSON.readTree((String) row.get("report_json"));
+            if (row.get("root_id") == null) {
+                if (!AnalysisResult.validReport(report, ids)) throw new IllegalArgumentException();
+            } else {
+                checkQuestion((String) row.get("question"));
+                if (!AnalysisResult.validAnswer(report, ids)) throw new IllegalArgumentException();
+            }
+            row.put("report", JSON.convertValue(report, Map.class));
+        } catch (JsonProcessingException | IllegalArgumentException invalid) {
+            row.put("message", AnalysisResult.Status.INVALID.getMessage());
+        }
     }
 
     private static AnalysisResult.Status statusOf(Map<String, Object> row) {

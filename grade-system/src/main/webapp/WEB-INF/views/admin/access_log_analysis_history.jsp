@@ -29,13 +29,18 @@
     <c:otherwise>
       <div class="audit-table analysis-table">
         <table>
-          <thead><tr><th>发起时间</th><th>管理员</th><th>模型</th><th>状态</th><th>输入 / 输出 Token</th>
+          <thead><tr><th>发起时间</th><th>调用类型</th><th>管理员</th><th>模型</th><th>状态</th><th>输入 / 输出 Token</th>
             <th>耗时 (ms)</th><th>估算费用 (元)</th></tr></thead>
           <tbody>
             <c:forEach items="${records}" var="item">
               <tr>
-                <td><a class="audit-detail-link" href="${logUrl}/analysis/history/<c:out value='${item.analysis_id}'/>">
+                <c:set var="detailId" value="${empty item.root_id ? item.analysis_id : item.root_id}"/>
+                <c:set var="anchor" value=""/>
+                <c:if test="${not empty item.root_id}"><c:set var="anchor" value="#turn-${item.turn_no}"/></c:if>
+                <td><a class="audit-detail-link" href="${logUrl}/analysis/history/<c:out value='${detailId}'/>${anchor}">
                   <fmt:formatDate value="${item.started_at}" pattern="MM-dd HH:mm:ss.SSS" timeZone="Asia/Shanghai"/> 详情</a></td>
+                <td><c:choose><c:when test="${empty item.root_id}">首次分析</c:when>
+                  <c:otherwise>第 ${item.turn_no} 轮追问</c:otherwise></c:choose></td>
                 <td>#<c:out value="${item.admin_id}"/></td><td><c:out value="${item.model}"/></td>
                 <td><c:out value="${item.message}"/></td>
                 <td><c:out value="${item.prompt_tokens}" default="—"/> / <c:out value="${item.completion_tokens}" default="—"/></td>

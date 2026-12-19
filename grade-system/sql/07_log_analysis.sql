@@ -16,3 +16,20 @@ CREATE TABLE IF NOT EXISTS log_analysis (
     report JSON,
     INDEX idx_analysis_time (started_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- 本机启动时也会运行此文件。一次升级旧表，已有报告仍作为独立的首轮分析。
+SET @analysis_upgrade = IF(
+    EXISTS (SELECT 1 FROM information_schema.columns
+            WHERE table_schema = DATABASE() AND table_name = 'log_analysis' AND column_name = 'root_id'),
+    'DO 0',
+    'ALTER TABLE log_analysis
+        ADD COLUMN root_id CHAR(36),
+        ADD COLUMN turn_no INT,
+        ADD COLUMN question VARCHAR(200),
+        ADD COLUMN batch_hash CHAR(64),
+        ADD UNIQUE KEY uq_analysis_turn (root_id, turn_no),
+        ADD CONSTRAINT fk_analysis_root FOREIGN KEY (root_id) REFERENCES log_analysis(analysis_id) ON DELETE CASCADE'
+);
+PREPARE upgrade_analysis FROM @analysis_upgrade;
+EXECUTE upgrade_analysis;
+DEALLOCATE PREPARE upgrade_analysis;

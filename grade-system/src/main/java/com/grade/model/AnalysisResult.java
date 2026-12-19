@@ -60,13 +60,10 @@ public final class AnalysisResult {
     }
 
     public static boolean validReport(JsonNode report, List<Long> ids) {
-        if (report == null || !report.isObject() || report.size() != 9) return false;
-        JsonNode confidence = report.path("confidence");
-        if (!confidence.isInt() || confidence.intValue() < 0 || confidence.intValue() > 100
+        if (!validEvidence(report, ids) || report.size() != 9
                 || !report.path("severity").asText().matches("低|中|高|待定")
                 || !plainText(report.path("riskType"), 80)
-                || !plainText(report.path("summary"), 600)
-                || !plainText(report.path("uncertainty"), 300)) return false;
+                || !plainText(report.path("summary"), 600)) return false;
 
         JsonNode techniques = report.path("techniques");
         if (!techniques.isArray() || techniques.size() > 5) return false;
@@ -80,6 +77,18 @@ public final class AnalysisResult {
                 if (!plainText(item, 200)) return false;
             }
         }
+        return true;
+    }
+
+    public static boolean validAnswer(JsonNode answer, List<Long> ids) {
+        return validEvidence(answer, ids) && answer.size() == 4 && plainText(answer.path("answer"), 600);
+    }
+
+    private static boolean validEvidence(JsonNode report, List<Long> ids) {
+        if (report == null || !report.isObject()) return false;
+        JsonNode confidence = report.path("confidence");
+        if (!confidence.isInt() || confidence.intValue() < 0 || confidence.intValue() > 100
+                || !plainText(report.path("uncertainty"), 300)) return false;
         JsonNode evidence = report.path("evidence");
         if (!evidence.isArray() || evidence.isEmpty() || evidence.size() > ids.size()) return false;
         Set<Long> remaining = new HashSet<>(ids);

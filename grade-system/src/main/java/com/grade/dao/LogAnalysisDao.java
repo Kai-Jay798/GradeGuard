@@ -1,6 +1,8 @@
 package com.grade.dao;
 
+import com.grade.model.AnalysisPreview;
 import com.grade.model.AnalysisResult;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Repository;
@@ -12,8 +14,8 @@ import java.util.Map;
 public class LogAnalysisDao {
     private static final String FIELDS = "analysis_id, started_at, admin_id, model, prompt_version, "
             + "CAST(log_ids AS CHAR) AS ids, status, duration_ms, prompt_tokens, cache_hit_tokens, "
-            + "completion_tokens, estimated_yuan";
-    private static final String RECENT = " FROM log_analysis WHERE started_at >= CURRENT_TIMESTAMP(3) - INTERVAL 30 DAY";
+            + "completion_tokens, estimated_yuan, root_id, turn_no, question, batch_hash";
+    private static final String RECENT = " FROM log_analysis a WHERE started_at >= CURRENT_TIMESTAMP(3) - INTERVAL 30 DAY";
     private final JdbcTemplate jdbc;
 
     public LogAnalysisDao(JdbcTemplate jdbc) {
@@ -21,13 +23,30 @@ public class LogAnalysisDao {
     }
 
     // 本机单实例在同一临界区检查配额、登记调用，网络请求在锁外执行。
-    public synchronized boolean reserve(String id, int adminId, String model, String version, String ids) {
+    public synchronized boolean reserve(String id, String model, String version, AnalysisPreview preview, String question) {
         Boolean available = jdbc.queryForObject("SELECT COUNT(*) < 60 AND "
                 + "COUNT(CASE WHEN started_at >= CURRENT_TIMESTAMP(3) - INTERVAL 1 MINUTE THEN 1 END) < 5 "
                 + "FROM log_analysis WHERE started_at >= CURRENT_TIMESTAMP(3) - INTERVAL 1 DAY", Boolean.class);
         if (!Boolean.TRUE.equals(available)) return false;
-        jdbc.update("INSERT INTO log_analysis (analysis_id, admin_id, model, prompt_version, log_ids, status) "
-                + "VALUES (?, ?, ?, ?, ?, 'RUNNING')", id, adminId, model, version, ids);
+        String insert = "INSERT INTO log_analysis (analysis_id, admin_id, model, prompt_version, "
+                + "log_ids, batch_hash, status";
+        if (preview.rootId == null) {
+            jdbc.update(insert + ") VALUES (?, ?, ?, ?, ?, ?, 'RUNNING')", id, preview.adminId, model,
+                    version, preview.ids.toString(), preview.batchHash);
+            return true;
+        }
+        // 同一份报告的两个页面可能同时提交。唯一键确保同一轮只有一次外部调用。
+        try {
+            int saved = jdbc.update(insert + ", root_id, turn_no, question) "
+                    + "SELECT ?, ?, ?, ?, log_ids, ?, 'RUNNING', analysis_id, ?, ?"
+                    + RECENT + " AND analysis_id = ? AND root_id IS NULL AND status = 'SUCCESS'"
+                    + " AND log_ids = CAST(? AS JSON)",
+                    id, preview.adminId, model, version, preview.batchHash, preview.turnNo, question,
+                    preview.rootId, preview.ids.toString());
+            if (saved == 0) throw new IllegalArgumentException("原分析已失效，请重新选择日志。");
+        } catch (DuplicateKeyException duplicate) {
+            throw new IllegalArgumentException("这轮追问已提交，请刷新分析结果后继续。");
+        }
         return true;
     }
 
@@ -40,13 +59,20 @@ public class LogAnalysisDao {
     }
 
     public List<Map<String, Object>> recent() {
-        return jdbc.queryForList("SELECT " + FIELDS + RECENT + " ORDER BY started_at DESC LIMIT 50");
+        return jdbc.queryForList("SELECT " + FIELDS + RECENT
+                + " AND (root_id IS NULL OR EXISTS (SELECT 1 FROM log_analysis r WHERE r.analysis_id = a.root_id"
+                + " AND r.started_at >= CURRENT_TIMESTAMP(3) - INTERVAL 30 DAY)) ORDER BY started_at DESC LIMIT 50");
     }
 
     public Map<String, Object> find(String id) {
         List<Map<String, Object>> rows = jdbc.queryForList("SELECT " + FIELDS
-                + ", CAST(report AS CHAR) AS report_json" + RECENT + " AND analysis_id = ?", id);
+                + ", CAST(report AS CHAR) AS report_json" + RECENT + " AND analysis_id = ? AND root_id IS NULL", id);
         return rows.isEmpty() ? null : rows.get(0);
+    }
+
+    public List<Map<String, Object>> turns(String rootId) {
+        return jdbc.queryForList("SELECT " + FIELDS + ", CAST(report AS CHAR) AS report_json" + RECENT
+                + " AND root_id = ? ORDER BY turn_no", rootId);
     }
 
     @Scheduled(fixedDelay = 3600000)

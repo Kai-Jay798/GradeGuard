@@ -1,0 +1,80 @@
+<%@ page pageEncoding="UTF-8" %>
+<section class="audit-section analysis-chat" id="conversation" aria-labelledby="chat-heading">
+  <div class="chat-heading">
+    <h2 id="chat-heading">分析对话</h2>
+    <span>AI 生成，仅供参考</span>
+  </div>
+  <c:forEach items="${record.turns}" var="turn">
+    <article class="chat-turn" id="turn-${turn.turn_no}">
+      <div class="chat-question">
+        <h3>第 ${turn.turn_no} 轮 · 管理员 #<c:out value="${turn.admin_id}"/>
+          <fmt:formatDate value="${turn.started_at}" pattern="MM-dd HH:mm:ss" timeZone="Asia/Shanghai"/>
+        </h3>
+        <p><c:out value="${turn.question}"/></p>
+      </div>
+      <div class="chat-answer">
+        <h3>DeepSeek
+          <c:if test="${not empty turn.report}"><span>置信度 ${turn.report.confidence}%</span></c:if>
+        </h3>
+        <c:choose>
+          <c:when test="${empty turn.report}">
+            <p role="status"><c:out value="${turn.message}"/></p>
+          </c:when>
+          <c:otherwise>
+            <p><c:out value="${turn.report.answer}"/></p>
+            <div class="chat-evidence">关联证据
+              <c:forEach items="${turn.report.evidence}" var="logId">
+                <a href="${logUrl}/${logId}">#${logId} 详情</a>
+              </c:forEach>
+            </div>
+            <p class="chat-uncertainty"><strong>不确定性</strong> <c:out value="${turn.report.uncertainty}"/></p>
+          </c:otherwise>
+        </c:choose>
+        <details>
+          <summary>本轮用量
+            <c:if test="${not empty turn.estimated_yuan}"> · 估算 ¥${turn.estimated_yuan}</c:if>
+            <c:if test="${not empty turn.duration_ms}"> · ${turn.duration_ms} ms</c:if>
+          </summary>
+          <p>输入 <c:out value="${turn.prompt_tokens}" default="—"/> · 缓存命中 <c:out value="${turn.cache_hit_tokens}" default="—"/>
+            · 输出 <c:out value="${turn.completion_tokens}" default="—"/> Token</p>
+          <p>调用编号 <c:out value="${turn.analysis_id}"/> · <c:out value="${turn.model}"/> · 提示词 <c:out value="${turn.prompt_version}"/></p>
+        </details>
+      </div>
+    </article>
+  </c:forEach>
+  <div id="ask">
+    <c:if test="${not empty questionError}"><p role="alert"><c:out value="${questionError}"/></p></c:if>
+    <c:choose>
+      <c:when test="${empty confirmation}">
+        <p role="status"><c:out value="${questionNotice}"/>
+          <a class="audit-detail-link" href="${logUrl}/analysis/history/${record.analysis_id}#ask">刷新结果</a></p>
+      </c:when>
+      <c:otherwise>
+        <form id="analysis-question" method="post" action="${logUrl}/analysis#ask" autocomplete="off">
+          <input type="hidden" name="confirmation" value="${confirmation}">
+          <label for="question">围绕这 ${fn:length(record.logIds)} 条日志追问</label>
+          <div class="chat-suggestions" hidden>
+            <button type="button">哪些证据支持这个判断？</button>
+            <button type="button">按时间顺序梳理这批请求。</button>
+            <button type="button">还需要核对哪些记录？</button>
+          </div>
+          <div class="chat-input">
+            <input id="question" name="question" type="text" maxlength="200" required
+                   placeholder="请输入问题，请勿填写姓名、账号或密钥" aria-describedby="chat-scope">
+            <span id="question-length" aria-hidden="true"></span>
+          </div>
+          <details>
+            <summary>查看本轮上下文</summary>
+            <p>本页的首次分析报告<c:forEach items="${previous}" var="prior">、<a class="audit-detail-link"
+              href="#turn-${prior.turn_no}">第 ${prior.turn_no} 轮问答</a></c:forEach>及以下脱敏日志</p>
+            <pre><c:out value="${questionLogs}"/></pre>
+          </details>
+          <div class="analysis-bar">
+            <span id="chat-scope" role="status">确认后将问题和上下文发送给 DeepSeek，按用量计费。问答对本机管理员可见。</span>
+            <button type="submit" class="btn btn-primary">确认并追问</button>
+          </div>
+        </form>
+      </c:otherwise>
+    </c:choose>
+  </div>
+</section>
