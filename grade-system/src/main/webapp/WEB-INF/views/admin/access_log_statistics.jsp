@@ -37,6 +37,7 @@
       <p>更新于 <fmt:formatDate value="${stats.updated}" pattern="yyyy-MM-dd HH:mm:ss" timeZone="Asia/Shanghai"/>（北京时间）</p>
     </div>
     <div class="audit-actions">
+      <a class="btn btn-outline-primary" href="${logs}/security">安全概览</a>
       <a class="btn btn-outline-primary" href="${logs}">访问日志</a>
       <a class="btn btn-primary" href="${logs}/statistics">刷新统计</a>
     </div>

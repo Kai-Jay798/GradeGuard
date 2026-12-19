@@ -30,6 +30,9 @@ public class AdminService {
     private AccessLogDao accessLogDao;
 
     @Autowired
+    private LogAnalysisService logAnalysisService;
+
+    @Autowired
     private AccountArchiveDao archive;
 
     public List<Map<String, Object>> accountHistory(long before, int limit) {
@@ -41,23 +44,28 @@ public class AdminService {
         return accessLogDao.search(query);
     }
 
+    private static AccessLogQuery period(LocalDate firstDay, ZonedDateTime now) {
+        // 与列表的结束分钟对齐。统计页返回后写入的新请求由最大日志编号排除。
+        Map<String, String> bounds = new LinkedHashMap<>();
+        bounds.put("from", firstDay + "T00:00");
+        bounds.put("to", now.toLocalDateTime().truncatedTo(ChronoUnit.MINUTES).toString());
+        return new AccessLogQuery(bounds);
+    }
+
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public Map<String, Object> getAccessLogStatistics() {
         ZonedDateTime now = ZonedDateTime.now(AccessLogQuery.SHANGHAI);
         LocalDate today = now.toLocalDate();
         LocalDate firstDay = today.minusDays(6);
-        Timestamp start = Timestamp.from(firstDay.atStartOfDay(now.getZone()).toInstant());
-        // 与列表的结束分钟对齐。统计页返回后写入的新请求由最大日志编号排除。
-        ZonedDateTime minute = now.truncatedTo(ChronoUnit.MINUTES);
-        Timestamp endExclusive = Timestamp.from(minute.plusMinutes(1).toInstant());
-        Map<String, Object> stats = accessLogDao.statisticsBreakdown(start, endExclusive);
+        AccessLogQuery range = period(firstDay, now);
+        Map<String, Object> stats = accessLogDao.statisticsBreakdown(range.start, range.endExclusive);
         Map<String, Long> trend = new LinkedHashMap<>();
         for (LocalDate day = firstDay; !day.isAfter(today); day = day.plusDays(1)) {
             trend.put(day.toString(), 0L);
         }
         long total = 0;
         long snapshot = 0;
-        for (Map<String, Object> day : accessLogDao.dailyStatistics(start, endExclusive)) {
+        for (Map<String, Object> day : accessLogDao.dailyStatistics(range.start, range.endExclusive)) {
             String date = day.get("log_day").toString();
             long hits = ((Number) day.get("hits")).longValue();
             trend.put(date, hits);
@@ -68,10 +76,46 @@ public class AdminService {
         stats.put("trend", trend);
         stats.put("total", total);
         stats.put("snapshot", snapshot);
-        stats.put("from", firstDay + "T00:00");
+        stats.putAll(range.filters);
         stats.put("todayFrom", today + "T00:00");
-        stats.put("to", minute.toLocalDateTime().toString());
         stats.put("updated", Timestamp.from(now.toInstant()));
+        return stats;
+    }
+
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+    public Map<String, Object> getSecurityOverview(int days, long page, long maxLogId) {
+        ZonedDateTime now = ZonedDateTime.now(AccessLogQuery.SHANGHAI);
+        AccessLogQuery range = period(now.toLocalDate().minusDays(days - 1), now);
+        Map<String, Object> stats = new LinkedHashMap<>(range.filters);
+        Map<String, Long> counts = new LinkedHashMap<>();
+        long snapshot = 0;
+        for (Map<String, Object> row : accessLogDao.resultCounts(range.start, range.endExclusive, maxLogId)) {
+            counts.put((String) row.get("action_result"), ((Number) row.get("hits")).longValue());
+            snapshot = Math.max(snapshot, ((Number) row.get("newest")).longValue());
+        }
+        Map<String, Long> events = new LinkedHashMap<>();
+        long eventCount = 0;
+        for (String result : AccessLogQuery.EVENT_RESULTS) {
+            long hits = counts.getOrDefault(result, 0L);
+            events.put(result, hits);
+            eventCount += hits;
+        }
+        AccessLogPage groups = accessLogDao.events(range.start, range.endExclusive, snapshot, page);
+        for (Map<String, Object> group : groups.getRows()) {
+            Timestamp first = (Timestamp) group.get("first_at");
+            ZonedDateTime hour = first.toInstant().atZone(AccessLogQuery.SHANGHAI).truncatedTo(ChronoUnit.HOURS);
+            group.put("from", hour.toLocalDateTime().toString());
+            group.put("to", hour.plusHours(1).isAfter(now)
+                    ? range.filters.get("to") : hour.plusMinutes(59).toLocalDateTime().toString());
+        }
+        stats.put("days", days);
+        stats.put("updated", Timestamp.from(now.toInstant()));
+        stats.put("snapshot", snapshot);
+        stats.put("successes", counts.getOrDefault("LOGIN_SUCCESS", 0L));
+        stats.put("events", events);
+        stats.put("eventCount", eventCount);
+        stats.put("groups", groups);
+        stats.put("ai", logAnalysisService.riskSummary(range.start, range.endExclusive));
         return stats;
     }
 

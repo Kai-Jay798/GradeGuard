@@ -23,6 +23,7 @@
       <p>近 30 天 · 北京时间 · 结束时间包含所选分钟</p>
     </div>
     <div class="audit-actions">
+      <a href="${logUrl}/security" class="btn btn-outline-primary">安全概览</a>
       <a href="${logUrl}/analysis/evaluation" class="btn btn-outline-primary">AI 评测</a>
       <a href="${logUrl}/analysis/history" class="btn btn-outline-primary">分析记录</a>
       <a href="${logUrl}/statistics" class="btn btn-outline-primary">日志统计</a>
@@ -168,25 +169,8 @@
     </table>
   </div>
   </form>
-  <c:if test="${logPage.total > 0}">
-    <form method="get" action="${logUrl}" class="audit-pages" aria-label="日志分页">
-      <c:forEach items="${filters}" var="filter">
-        <input type="hidden" name="${fn:escapeXml(filter.key)}" value="${fn:escapeXml(filter.value)}">
-      </c:forEach>
-      <input type="hidden" name="size" value="${pageSize}">
-      <input type="hidden" name="snapshot" value="${logPage.snapshot}">
-      <span>第 ${logPage.number} / ${logPage.pages} 页</span>
-      <c:if test="${logPage.pages > 1}">
-        <label>跳至 <input type="number" name="jump" min="1" max="${logPage.pages}" required
-                         value="${logPage.number}" aria-label="目标页码"> 页</label>
-        <button class="btn btn-outline-primary" type="submit">跳转</button>
-        <button class="btn btn-outline-secondary" name="page" value="${logPage.number - 1}"
-                formnovalidate ${logPage.number == 1 ? 'disabled' : ''}>上一页</button>
-        <button class="btn btn-outline-secondary" name="page" value="${logPage.number + 1}"
-                formnovalidate ${logPage.number == logPage.pages ? 'disabled' : ''}>下一页</button>
-      </c:if>
-    </form>
-  </c:if>
+  <c:set var="pageUrl" value="${logUrl}"/>
+  <%@ include file="access_log_pages.jspf" %>
   </c:if>
 </main>
 <script src="${pageContext.request.contextPath}/static/js/log-analysis.js"></script>

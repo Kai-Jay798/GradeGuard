@@ -15,10 +15,13 @@ import java.sql.Timestamp;
 import java.text.Normalizer;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 import java.util.regex.Pattern;
@@ -162,19 +165,60 @@ public class LogAnalysisService {
     public Map<String, Object> find(String id) {
         Map<String, Object> row = history.find(id);
         if (row == null) return null;
-        try {
-            List<Long> ids = JSON.readValue((String) row.get("ids"), new TypeReference<List<Long>>() {});
-            row.put("logIds", ids);
-            readReport(row, ids);
-            if (row.get("report") != null) {
-                List<Map<String, Object>> turns = history.turns((String) row.get("analysis_id"));
-                for (Map<String, Object> turn : turns) readReport(turn, ids);
-                row.put("turns", turns);
-            }
-        } catch (JsonProcessingException | IllegalArgumentException invalid) {
-            row.put("message", AnalysisResult.Status.INVALID.getMessage());
+        List<Long> ids = readInitialReport(row);
+        if (row.get("report") != null) {
+            List<Map<String, Object>> turns = history.turns((String) row.get("analysis_id"));
+            for (Map<String, Object> turn : turns) readReport(turn, ids);
+            row.put("turns", turns);
         }
         return row;
+    }
+
+    private static List<Long> readInitialReport(Map<String, Object> row) {
+        try {
+            List<Long> ids = JSON.readValue((String) row.get("ids"), new TypeReference<List<Long>>() {});
+            if (ids == null || ids.isEmpty() || ids.size() > MAX_LOGS || ids.contains(null)) {
+                throw new IllegalArgumentException();
+            }
+            row.put("logIds", ids);
+            readReport(row, ids);
+            return ids;
+        } catch (JsonProcessingException | IllegalArgumentException invalid) {
+            row.put("message", AnalysisResult.Status.INVALID.getMessage());
+            return Collections.emptyList();
+        }
+    }
+
+    public Map<String, Object> riskSummary(Timestamp start, Timestamp endExclusive) {
+        Map<String, Integer> counts = new LinkedHashMap<>();
+        for (String level : new String[]{"高", "中", "低", "待定"}) counts.put(level, 0);
+        List<Map<String, Object>> recent = new ArrayList<>();
+        Set<Long> logIds = new HashSet<>();
+        int total = 0;
+        for (Map<String, Object> row : history.successfulReports(start, endExclusive)) {
+            List<Long> ids = readInitialReport(row);
+            Map<?, ?> report = (Map<?, ?>) row.get("report");
+            if (report == null) continue;
+            counts.merge((String) report.get("severity"), 1, Integer::sum);
+            total++;
+            if (recent.size() < 3) {
+                recent.add(row);
+                logIds.addAll(ids);
+            }
+        }
+        // 首份报告的保留期限可能晚于引用的原日志，批量检查详情链接是否可用。
+        Set<Long> available = new HashSet<>();
+        if (!logIds.isEmpty()) {
+            for (Map<String, Object> log : logs.findForAnalysis(new ArrayList<>(logIds))) {
+                available.add(((Number) log.get("log_id")).longValue());
+            }
+        }
+        Map<String, Object> summary = new HashMap<>();
+        summary.put("counts", counts);
+        summary.put("total", total);
+        summary.put("recent", recent);
+        summary.put("available", available);
+        return summary;
     }
 
     static void readReport(Map<String, Object> row, List<Long> ids) {

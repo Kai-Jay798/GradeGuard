@@ -17,6 +17,7 @@ import java.util.Map;
 public class AccessLogDao {
     private static final String LOG_FIELDS = "log_id, started_at, client_ref, user_role, http_method, "
             + "protocol, route, status_code, duration_ms, action_result";
+    private static final int EVENT_PAGE_SIZE = 10;
     private final JdbcTemplate jdbc;
     private final NamedParameterJdbcTemplate named;
 
@@ -61,7 +62,10 @@ public class AccessLogDao {
             where += " AND started_at < :endExclusive";
             params.put("endExclusive", query.endExclusive);
         }
-        if (params.containsKey("client")) where += " AND client_ref LIKE CONCAT(:client, '%')";
+        if (params.containsKey("client")) {
+            where += query.filters.get("client").length() == 32
+                    ? " AND client_ref = :client" : " AND client_ref LIKE CONCAT(:client, '%')";
+        }
         if (params.containsKey("sessionRef")) where += " AND session_ref = :sessionRef";
         if (params.containsKey("role")) where += " AND user_role = :role";
         if (params.containsKey("method")) where += " AND http_method = :method";
@@ -78,16 +82,55 @@ public class AccessLogDao {
         Map<String, Object> counts = named.queryForMap(
                 "SELECT COUNT(*) AS total, MAX(log_id) AS newest" + where, params);
         long total = ((Number) counts.get("total")).longValue();
-        if (total == 0) return new AccessLogPage(Collections.emptyList(), 0, 1, 1, 0);
-        long snapshot = ((Number) counts.get("newest")).longValue();
+        if (total == 0) return new AccessLogPage(Collections.emptyList(), 0, 1, 1, query.snapshot);
+        // 从概览进入明细或按会话缩小时间线后仍保留原范围，便于回看同源的后续请求。
+        long snapshot = query.snapshot != Long.MAX_VALUE
+                ? query.snapshot : ((Number) counts.get("newest")).longValue();
         long pages = (total - 1) / query.size + 1;
         long page = Math.min(query.page, pages);
         params.put("snapshot", snapshot);
+        if (query.focus != null) {
+            // 只在首次定位时计算目标之前的记录数，时间相同的请求再按编号排序。
+            params.put("focus", query.focus);
+            long preceding = named.queryForObject("SELECT COUNT(*)" + where
+                    + " AND (started_at, log_id) < (SELECT started_at, log_id" + where
+                    + " AND log_id = :focus)", params, Long.class);
+            page = preceding / query.size + 1;
+        }
         params.put("size", query.size);
         params.put("offset", (page - 1) * query.size);
+        String fields = query.timeline ? LOG_FIELDS + ", session_ref" : LOG_FIELDS;
+        String order = query.timeline ? "started_at, log_id" : "log_id DESC";
+        List<Map<String, Object>> rows = named.queryForList("SELECT " + fields + where
+                + " ORDER BY " + order + " LIMIT :size OFFSET :offset", params);
+        return new AccessLogPage(rows, total, page, pages, snapshot);
+    }
+
+    public List<Map<String, Object>> resultCounts(Timestamp start, Timestamp endExclusive, long maxLogId) {
+        return jdbc.queryForList("SELECT action_result, COUNT(*) AS hits, MAX(log_id) AS newest "
+                + "FROM access_log WHERE started_at >= ? AND started_at < ? AND log_id <= ? GROUP BY action_result",
+                start, endExclusive, maxLogId);
+    }
+
+    public AccessLogPage events(Timestamp start, Timestamp endExclusive, long snapshot, long requestedPage) {
+        Map<String, Object> params = new HashMap<>();
+        params.put("start", start);
+        params.put("end", endExclusive);
+        params.put("snapshot", snapshot);
+        params.put("results", AccessLogQuery.EVENT_RESULTS);
+        String groups = " FROM access_log WHERE started_at >= :start AND started_at < :end "
+                + "AND log_id <= :snapshot AND action_result IN (:results) "
+                + "GROUP BY client_ref, action_result, UNIX_TIMESTAMP(started_at) DIV 3600";
+        long total = named.queryForObject("SELECT COUNT(*) FROM (SELECT 1" + groups + ") grouped",
+                params, Long.class);
+        long pages = Math.max(1, (total + EVENT_PAGE_SIZE - 1) / EVENT_PAGE_SIZE);
+        long page = Math.min(requestedPage, pages);
+        params.put("size", EVENT_PAGE_SIZE);
+        params.put("offset", (page - 1) * EVENT_PAGE_SIZE);
         List<Map<String, Object>> rows = named.queryForList(
-                "SELECT " + LOG_FIELDS + where
-                + " ORDER BY log_id DESC LIMIT :size OFFSET :offset", params);
+                "SELECT client_ref, action_result, COUNT(*) AS hits, MIN(started_at) AS first_at, "
+                + "MAX(started_at) AS last_at, MAX(log_id) AS newest" + groups
+                + " ORDER BY last_at DESC, newest DESC LIMIT :size OFFSET :offset", params);
         return new AccessLogPage(rows, total, page, pages, snapshot);
     }
 

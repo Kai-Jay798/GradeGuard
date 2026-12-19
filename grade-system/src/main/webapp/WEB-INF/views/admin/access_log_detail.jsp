@@ -15,7 +15,7 @@
 <c:set var="localAssetsOnly" value="${true}" scope="request"/>
 <jsp:include page="/WEB-INF/views/header.jsp"/>
 <%@ include file="access_log_labels.jspf" %>
-<c:url value="/admin/access-logs" var="backUrl">
+<c:url value="${fromTimeline ? '/admin/access-logs/timeline' : '/admin/access-logs'}" var="backUrl">
   <c:forEach items="${listParams}" var="paramEntry">
     <c:param name="${paramEntry.key}" value="${paramEntry.value}"/>
   </c:forEach>
@@ -31,8 +31,18 @@
       <c:if test="${not empty entry}"><p>${started}（北京时间）</p></c:if>
     </div>
     <div class="audit-actions">
-      <a class="btn btn-outline-primary" href="${fn:escapeXml(backUrl)}">返回访问日志</a>
+      <a class="btn btn-outline-primary" href="${fn:escapeXml(backUrl)}">${fromTimeline ? '返回来源时间线' : '返回访问日志'}</a>
       <c:if test="${not empty entry}">
+        <c:if test="${not fromTimeline}">
+          <c:url var="timelineUrl" value="/admin/access-logs/timeline">
+            <c:param name="client" value="${entry.client_ref}"/>
+            <c:param name="focus" value="${entry.log_id}"/>
+            <c:forEach items="from,to,sessionRef,snapshot" var="key">
+              <c:if test="${not empty listParams[key]}"><c:param name="${key}" value="${listParams[key]}"/></c:if>
+            </c:forEach>
+          </c:url>
+          <a class="btn btn-outline-primary" href="${fn:escapeXml(timelineUrl)}#log-${entry.log_id}">来源时间线</a>
+        </c:if>
         <c:url value="/admin/access-logs/analysis" var="analysisUrl">
           <c:param name="id" value="${entry.log_id}"/>
           <c:forEach items="${listParams}" var="item">

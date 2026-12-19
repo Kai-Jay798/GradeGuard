@@ -11,6 +11,7 @@
   <h3 class="mb-0"><i class="bi bi-speedometer2"></i> 系统概览</h3>
   <div class="d-flex flex-wrap gap-2">
     <a class="btn btn-outline-primary" href="${pageContext.request.contextPath}/admin/account-archive">账号变更存档</a>
+    <a class="btn btn-outline-primary" href="${pageContext.request.contextPath}/admin/access-logs/security">安全概览</a>
     <a class="btn btn-outline-primary" href="${pageContext.request.contextPath}/admin/access-logs/statistics">日志统计</a>
     <a class="btn btn-primary" href="${pageContext.request.contextPath}/admin/access-logs">访问日志</a>
   </div>

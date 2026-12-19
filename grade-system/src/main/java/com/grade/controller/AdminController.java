@@ -39,6 +39,13 @@ public class AdminController {
         return ((Admin) user).getAdminId();
     }
 
+    static void protectLogs(HttpSession session, HttpServletResponse response) {
+        checkAdminRole(session);
+        response.setHeader("Cache-Control", "no-store");
+        response.setHeader("X-Frame-Options", "DENY");
+        response.setHeader("Referrer-Policy", "no-referrer");
+    }
+
     @GetMapping("/dashboard")
     public String dashboard(HttpSession session, Model model) {
         checkAdminRole(session);
@@ -49,17 +56,30 @@ public class AdminController {
     @GetMapping("/access-logs")
     public String accessLogs(@RequestParam Map<String, String> params, HttpSession session,
                              HttpServletResponse response, Model model) {
-        checkAdminRole(session);
-        response.setHeader("Cache-Control", "no-store");
+        protectLogs(session, response);
+        return showAccessLogs(params, false, response, model);
+    }
+
+    @GetMapping("/access-logs/timeline")
+    public String accessTimeline(@RequestParam Map<String, String> params, HttpSession session,
+                                 HttpServletResponse response, Model model) {
+        protectLogs(session, response);
+        model.addAttribute("eventResults", AccessLogQuery.EVENT_RESULTS);
+        return showAccessLogs(params, true, response, model);
+    }
+
+    private String showAccessLogs(Map<String, String> params, boolean timeline,
+                                  HttpServletResponse response, Model model) {
+        String view = timeline ? "admin/access_log_timeline" : "admin/access_logs";
         AccessLogQuery query;
         try {
-            query = new AccessLogQuery(params);
+            query = new AccessLogQuery(params, timeline);
         } catch (IllegalArgumentException invalid) {
             response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
             model.addAttribute("filterError", invalid.getMessage());
             model.addAttribute("filters", params);
             model.addAttribute("pageSize", params.getOrDefault("size", "50"));
-            return "admin/access_logs";
+            return view;
         }
         AccessLogPage page = adminService.searchAccessLogs(query);
         model.addAttribute("filters", query.filters);
@@ -67,25 +87,41 @@ public class AdminController {
         model.addAttribute("logPage", page);
         model.addAttribute("analysisLimit", LogAnalysisService.MAX_LOGS);
         model.addAttribute("listParams", query.listParameters(page.getNumber(), page.getSnapshot()));
-        return "admin/access_logs";
+        return view;
     }
 
     @GetMapping("/access-logs/statistics")
     public String accessLogStatistics(HttpSession session, HttpServletResponse response, Model model) {
-        checkAdminRole(session);
-        response.setHeader("Cache-Control", "no-store");
+        protectLogs(session, response);
         model.addAttribute("stats", adminService.getAccessLogStatistics());
         return "admin/access_log_statistics";
+    }
+
+    @GetMapping("/access-logs/security")
+    public String securityOverview(@RequestParam(value = "days", defaultValue = "7") String days,
+                                   @RequestParam(value = "page", defaultValue = "1") long page,
+                                   @RequestParam(value = "snapshot", required = false) Long snapshot,
+                                   HttpSession session, HttpServletResponse response, Model model) {
+        protectLogs(session, response);
+        if (!days.matches("1|7|30") || page < 1 || (snapshot != null && snapshot < 1)) {
+            response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+            model.addAttribute("filterError", "统计时段或页码无效，请重新选择今天、近 7 天或近 30 天。");
+        } else {
+            model.addAttribute("stats", adminService.getSecurityOverview(Integer.parseInt(days), page,
+                    snapshot == null ? Long.MAX_VALUE : snapshot));
+        }
+        return "admin/access_log_security";
     }
 
     @GetMapping("/access-logs/{logId}")
     public String accessLogDetail(@PathVariable("logId") String logId, @RequestParam Map<String, String> params,
                                   HttpSession session, HttpServletResponse response, Model model) {
-        checkAdminRole(session);
-        response.setHeader("Cache-Control", "no-store");
+        protectLogs(session, response);
         long id;
         try {
-            AccessLogQuery query = new AccessLogQuery(params);
+            boolean fromTimeline = "timeline".equals(params.get("back"));
+            AccessLogQuery query = new AccessLogQuery(params, fromTimeline);
+            model.addAttribute("fromTimeline", fromTimeline);
             model.addAttribute("listParams", query.listParameters(query.page, query.snapshot));
             id = AccessLogQuery.parseLogId(logId);
         } catch (IllegalArgumentException invalid) {

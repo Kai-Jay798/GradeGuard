@@ -36,10 +36,7 @@ public class LogAnalysisController {
 
     @ModelAttribute
     public void protect(HttpSession session, HttpServletResponse response) {
-        AdminController.checkAdminRole(session);
-        response.setHeader("Cache-Control", "no-store");
-        response.setHeader("X-Frame-Options", "DENY");
-        response.setHeader("Referrer-Policy", "no-referrer");
+        AdminController.protectLogs(session, response);
     }
 
     @GetMapping

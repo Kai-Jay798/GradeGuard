@@ -7,6 +7,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Repository;
 
+import java.sql.Timestamp;
 import java.util.List;
 import java.util.Map;
 
@@ -71,6 +72,14 @@ public class LogAnalysisDao {
                 + ", CAST(report AS CHAR) AS report_json" + RECENT
                 + " AND analysis_id = ? AND root_id IS NULL AND evaluation_case IS NULL", id);
         return rows.isEmpty() ? null : rows.get(0);
+    }
+
+    public List<Map<String, Object>> successfulReports(Timestamp start, Timestamp endExclusive) {
+        return jdbc.queryForList("SELECT analysis_id, started_at, status, CAST(log_ids AS CHAR) AS ids, "
+                + "CAST(report AS CHAR) AS report_json" + RECENT
+                + " AND started_at >= ? AND started_at < ? AND status = 'SUCCESS'"
+                + " AND root_id IS NULL AND evaluation_case IS NULL"
+                + " ORDER BY started_at DESC, analysis_id DESC", start, endExclusive);
     }
 
     public List<Map<String, Object>> latestEvaluations() {
