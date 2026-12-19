@@ -8,8 +8,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>访问日志详情 - 成绩管理系统</title>
-  <link rel="stylesheet" href="${pageContext.request.contextPath}/static/css/style.css">
-  <link rel="stylesheet" href="${pageContext.request.contextPath}/static/css/access-logs.css">
+  <link rel="stylesheet" href="<c:url value='/static/css/style.css'/>">
+  <link rel="stylesheet" href="<c:url value='/static/css/access-logs.css'/>">
 </head>
 <body class="audit-page">
 <jsp:include page="/WEB-INF/views/header.jsp"/>

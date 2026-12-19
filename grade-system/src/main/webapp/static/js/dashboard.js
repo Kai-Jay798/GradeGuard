@@ -2,6 +2,8 @@
     const semester = document.getElementById('dashboardSemester');
     const colleges = document.getElementById('collegeChart');
     const majors = document.getElementById('majorChart');
+    const records = document.getElementById('gradeRecords');
+    document.getElementById('showGradeRecords').addEventListener('click', () => records.showModal());
 
     function bar(label, amount, maximum, unit) {
         const track = document.createElement('span');

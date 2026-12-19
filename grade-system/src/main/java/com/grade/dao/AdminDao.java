@@ -239,7 +239,12 @@ public class AdminDao {
         stats.put("studentCount", jdbcTemplate.queryForObject("SELECT COUNT(*) FROM student", Integer.class));
         stats.put("teacherCount", jdbcTemplate.queryForObject("SELECT COUNT(*) FROM teacher", Integer.class));
         stats.put("courseCount", jdbcTemplate.queryForObject("SELECT COUNT(*) FROM course", Integer.class));
-        stats.put("gradeCount", jdbcTemplate.queryForObject("SELECT COUNT(*) FROM grade", Integer.class));
+        List<Map<String, Object>> courseGrades = jdbcTemplate.queryForList(
+                "SELECT semester, course_no, course_name, student_count AS grade_count, avg_score, pass_rate " +
+                "FROM v_course_stats ORDER BY semester DESC, course_no");
+        stats.put("courseGrades", courseGrades);
+        stats.put("gradeCount", courseGrades.stream()
+                .mapToLong(row -> ((Number) row.get("grade_count")).longValue()).sum());
         stats.put("collegeCount", jdbcTemplate.queryForObject("SELECT COUNT(*) FROM college", Integer.class));
         stats.put("majorCount", jdbcTemplate.queryForObject("SELECT COUNT(*) FROM major", Integer.class));
         stats.put("classCount", jdbcTemplate.queryForObject("SELECT COUNT(*) FROM class_info", Integer.class));

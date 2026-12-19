@@ -1,11 +1,17 @@
 .workspace { padding-block: 22px 28px; }
-.workspace > * + * { margin-top: var(--gap); }
+.workspace > * + :not(dialog) { margin-top: var(--gap); }
 .workspace > .page-heading + * { margin-top: 18px; }
 .compact { max-width: 1040px; }
 .narrow { max-width: 540px; }
-.workspace h2:not(.metric h2), dialog h2 { font-size: 17px; font-weight: 650; }
+.workspace h2:not(.metric h2) { font-size: 17px; font-weight: 650; }
 .workspace .stat-panel, .page-heading > * { overflow-wrap: anywhere; min-width: 0; }
 .workspace .metric { gap: 8px; }
+.workspace button.metric { text-align: left; }
+.grade-records { width: min(820px, 94vw); }
+.grade-records[open] { display: flex; flex-direction: column; }
+.grade-records .panel-title { flex-shrink: 0; }
+.grade-records h2 { margin-bottom: 0; }
+.grade-records .record-list { overflow: auto; overscroll-behavior: contain; }
 .workspace .metric.errors strong { color: var(--red); }
 .muted { color: var(--muted); }
 .split, .grade-overview, .course-grid { display: grid; gap: var(--gap); grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -69,19 +75,6 @@
 .profile-list div + div { border-top: 1px solid #e6ecf5; }
 .profile-list dt { color: var(--muted); }
 .profile-list dd { font-weight: 550; }
-.edit-dialog {
-    width: min(560px, 94vw);
-    max-height: 92dvh;
-    margin: auto;
-    padding: 24px;
-    border: 1px solid var(--line);
-    border-radius: 14px;
-    box-shadow: 0 16px 60px #102f6430;
-    color: var(--ink);
-}
-.edit-dialog::backdrop { background: #142a4b66; }
-.edit-dialog h2 { margin-bottom: 18px; }
-body:has(dialog[open]) { overflow: hidden; }
 
 /* 列表与成绩 */
 .record-list { overflow-x: auto; }
@@ -186,7 +179,6 @@ body:has(dialog[open]) { overflow: hidden; }
     .grade-overview .role-ring { width: 32%; }
     .login-card { padding: 26px 22px; }
     .login-card h1 { font-size: 21px; }
-    .edit-dialog { padding: 20px; }
     .form-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
     .form-grid .btn { flex: 1; }
 }

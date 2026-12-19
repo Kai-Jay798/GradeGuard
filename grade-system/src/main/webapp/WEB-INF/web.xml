@@ -69,6 +69,16 @@
         <url-pattern>/*</url-pattern>
     </filter-mapping>
 
+    <!-- 让 JSP 的 c:url 使用 Spring MVC 解析出的资源版本。 -->
+    <filter>
+        <filter-name>resourceUrlEncodingFilter</filter-name>
+        <filter-class>org.springframework.web.servlet.resource.ResourceUrlEncodingFilter</filter-class>
+    </filter>
+    <filter-mapping>
+        <filter-name>resourceUrlEncodingFilter</filter-name>
+        <servlet-name>dispatcher</servlet-name>
+    </filter-mapping>
+
     <!-- Session 超时 (30分钟) -->
     <session-config>
         <session-timeout>30</session-timeout>

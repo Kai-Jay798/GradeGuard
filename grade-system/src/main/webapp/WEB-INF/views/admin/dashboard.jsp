@@ -23,9 +23,9 @@
     <a class="stat-panel metric" href="${admin}/courses">
       <h2>课程管理</h2><strong>${stats.courseCount} <small>门</small></strong>
     </a>
-    <div class="stat-panel metric">
-      <h2>成绩记录</h2><strong>${stats.gradeCount} <small>条</small></strong>
-    </div>
+    <button class="stat-panel metric" id="showGradeRecords" type="button" aria-haspopup="dialog" aria-controls="gradeRecords">
+      <span class="metric-label">成绩记录</span><strong>${stats.gradeCount} <small>条</small></strong>
+    </button>
   </section>
   <nav class="quick-links" aria-label="教学管理">
     <a class="stat-panel" href="${admin}/colleges">学院管理 <span>${stats.collegeCount} 个</span></a>
@@ -60,5 +60,31 @@
            data-url="${pageContext.request.contextPath}/stats/api/major-stats"></div>
     </section>
   </div>
-  <script defer src="${pageContext.request.contextPath}/static/js/dashboard.js"></script>
+  <dialog class="edit-dialog grade-records" id="gradeRecords" aria-labelledby="gradeRecordsTitle">
+    <div class="panel-title">
+      <h2 id="gradeRecordsTitle">成绩记录 · 共 ${stats.gradeCount} 条</h2>
+      <form method="dialog"><button class="btn" type="submit">关闭</button></form>
+    </div>
+    <div class="record-list">
+      <table class="records" aria-label="各学期课程成绩汇总">
+        <thead>
+          <tr><th>学期</th><th>课程编号</th><th>课程名称</th><th>记录数</th><th>平均分</th><th>及格率</th></tr>
+        </thead>
+        <tbody>
+          <c:forEach items="${stats.courseGrades}" var="row">
+            <tr>
+              <td><c:out value="${row.semester}" default="—"/></td>
+              <td><c:out value="${row.course_no}"/></td>
+              <td><c:out value="${row.course_name}"/></td>
+              <td>${row.grade_count}</td><td>${row.avg_score}</td><td>${row.pass_rate}%</td>
+            </tr>
+          </c:forEach>
+          <c:if test="${empty stats.courseGrades}">
+            <tr><td class="stat-empty" colspan="6">暂无成绩记录</td></tr>
+          </c:if>
+        </tbody>
+      </table>
+    </div>
+  </dialog>
+  <script defer src="<c:url value='/static/js/dashboard.js'/>"></script>
 </gg:page>

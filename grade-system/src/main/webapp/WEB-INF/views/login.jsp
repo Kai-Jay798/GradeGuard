@@ -6,8 +6,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>登录 - 学生成绩发布系统</title>
-  <link rel="stylesheet" href="${pageContext.request.contextPath}/static/css/style.css">
-  <link rel="stylesheet" href="${pageContext.request.contextPath}/static/css/grades.css">
+  <link rel="stylesheet" href="<c:url value='/static/css/style.css'/>">
+  <link rel="stylesheet" href="<c:url value='/static/css/grades.css'/>">
 </head>
 <body class="login-page">
 <main class="login-card">

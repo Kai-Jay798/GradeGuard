@@ -8,8 +8,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>访问日志 - 成绩管理系统</title>
-  <link rel="stylesheet" href="${pageContext.request.contextPath}/static/css/style.css">
-  <link rel="stylesheet" href="${pageContext.request.contextPath}/static/css/access-logs.css">
+  <link rel="stylesheet" href="<c:url value='/static/css/style.css'/>">
+  <link rel="stylesheet" href="<c:url value='/static/css/access-logs.css'/>">
 </head>
 <body class="audit-page">
 <jsp:include page="/WEB-INF/views/header.jsp"/>
@@ -172,7 +172,7 @@
   <%@ include file="access_log_pages.jspf" %>
   </c:if>
 </main>
-<script src="${pageContext.request.contextPath}/static/js/log-analysis.js"></script>
+<script src="<c:url value='/static/js/log-analysis.js'/>"></script>
 <script>
   document.querySelectorAll('.audit-source').forEach(button => {
     button.addEventListener('click', () => {

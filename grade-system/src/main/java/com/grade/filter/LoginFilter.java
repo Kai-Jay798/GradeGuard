@@ -35,6 +35,10 @@ public class LoginFilter implements Filter {
 
         String path = req.getRequestURI().substring(req.getContextPath().length());
 
+        if (!path.startsWith("/static/")) {
+            resp.setHeader("Cache-Control", "no-store");
+        }
+
         // Allow static resources and public paths
         for (String allowed : ALLOWED_PATHS) {
             if (path.equals(allowed) || path.startsWith(allowed + "/")) {

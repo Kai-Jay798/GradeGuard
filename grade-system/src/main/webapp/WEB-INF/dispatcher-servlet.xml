@@ -14,8 +14,16 @@
     <context:component-scan base-package="com.grade.controller"/>
     <mvc:annotation-driven/>
 
-    <!-- 静态资源 -->
-    <mvc:resources mapping="/static/**" location="/static/"/>
+    <!-- 按文件内容生成版本化地址，部署后浏览器只需重新获取改动的资源。 -->
+    <mvc:resources mapping="/static/**" location="/static/" cache-period="3600">
+        <mvc:resource-chain resource-cache="true">
+            <mvc:resolvers>
+                <mvc:version-resolver>
+                    <mvc:content-version-strategy patterns="/**"/>
+                </mvc:version-resolver>
+            </mvc:resolvers>
+        </mvc:resource-chain>
+    </mvc:resources>
 
     <!-- JSP 视图解析器 -->
     <bean class="org.springframework.web.servlet.view.InternalResourceViewResolver">

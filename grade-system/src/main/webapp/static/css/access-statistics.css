@@ -19,13 +19,13 @@
     font-size: 13px;
     overflow-wrap: anywhere;
 }
-.metric h2 { font-size: 14px; color: #465b77; font-weight: 550; }
+.metric h2, .metric-label { font-size: 14px; color: #465b77; font-weight: 550; }
 .metric strong { font-size: 32px; line-height: 1.35; color: var(--ink); font-weight: 650; }
 .metric small { font-size: 14px; font-weight: 500; }
 .visits { background: #2059ce; border-color: #2059ce; color: #e1ebff; }
 .visits h2, .visits strong { color: white; }
-.metric[href] h2::after { content: "↗"; float: right; font-size: 16px; }
-.metric[href]:hover { text-decoration: none; box-shadow: 0 4px 12px #1838671a; border-color: var(--blue); }
+.metric[href] h2::after, .metric-label::after { content: "↗"; float: right; font-size: 16px; }
+.metric[href]:hover, button.metric:hover { text-decoration: none; box-shadow: 0 4px 12px #1838671a; border-color: var(--blue); }
 .login-results { display: flex; gap: 0 16px; flex-wrap: wrap; }
 .login-results a { color: var(--green); }
 .errors[href] strong, .login-results a + a { color: var(--red); }

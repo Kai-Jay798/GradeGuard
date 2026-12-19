@@ -8,10 +8,10 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>AI 评测 - 成绩管理系统</title>
-  <link rel="stylesheet" href="${pageContext.request.contextPath}/static/css/style.css">
-  <link rel="stylesheet" href="${pageContext.request.contextPath}/static/css/access-logs.css">
-  <link rel="stylesheet" href="${pageContext.request.contextPath}/static/css/log-evaluation.css">
-  <script defer src="${pageContext.request.contextPath}/static/js/log-analysis.js"></script>
+  <link rel="stylesheet" href="<c:url value='/static/css/style.css'/>">
+  <link rel="stylesheet" href="<c:url value='/static/css/access-logs.css'/>">
+  <link rel="stylesheet" href="<c:url value='/static/css/log-evaluation.css'/>">
+  <script defer src="<c:url value='/static/js/log-analysis.js'/>"></script>
 </head>
 <body class="audit-page">
 <jsp:include page="/WEB-INF/views/header.jsp"/>
