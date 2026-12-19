@@ -3,6 +3,7 @@ package com.grade.controller;
 import com.grade.model.*;
 import com.grade.service.AdminService;
 import com.grade.service.GradeService;
+import com.grade.service.LogAnalysisService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -29,7 +30,7 @@ public class AdminController {
     @Autowired
     private GradeService gradeService;
 
-    private int checkAdminRole(HttpSession session) {
+    static int checkAdminRole(HttpSession session) {
         Object role = session.getAttribute("ROLE");
         Object user = session.getAttribute("LOGIN_USER");
         if (!"admin".equals(role) || !(user instanceof Admin)) {
@@ -64,6 +65,7 @@ public class AdminController {
         model.addAttribute("filters", query.filters);
         model.addAttribute("pageSize", query.size);
         model.addAttribute("logPage", page);
+        model.addAttribute("analysisLimit", LogAnalysisService.MAX_LOGS);
         model.addAttribute("listParams", query.listParameters(page.getNumber(), page.getSnapshot()));
         return "admin/access_logs";
     }

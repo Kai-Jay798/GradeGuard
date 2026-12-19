@@ -13,7 +13,7 @@
   <link rel="stylesheet" href="${pageContext.request.contextPath}/static/css/access-statistics.css">
   <script defer src="${pageContext.request.contextPath}/static/js/access-statistics.js"></script>
 </head>
-<body class="statistics-page">
+<body class="audit-page statistics-page">
 <c:set var="localAssetsOnly" value="${true}" scope="request"/>
 <jsp:include page="/WEB-INF/views/header.jsp"/>
 <%@ include file="access_log_labels.jspf" %>

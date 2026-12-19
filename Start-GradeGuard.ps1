@@ -5,9 +5,20 @@ param(
     [string]$MySqlHome = 'C:\Program Files\MySQL\MySQL Server 8.4',
     [switch]$Local,
     [switch]$StopLocal,
+    [switch]$ConfigureDeepSeek,
     [switch]$Build
 )
 $ErrorActionPreference = 'Stop'
+$deepSeekPath = Join-Path $PSScriptRoot '.runtime\deepseek.dpapi'
+if ($ConfigureDeepSeek) {
+    $apiKey = Read-Host 'DeepSeek API Key' -AsSecureString
+    if ($apiKey.Length -eq 0) { throw 'API key required.' }
+    New-Item -ItemType Directory -Force -Path (Split-Path -Parent $deepSeekPath) | Out-Null
+    $apiKey | ConvertFrom-SecureString | Set-Content -LiteralPath $deepSeekPath -Encoding ASCII
+    Write-Host 'Saved for this Windows user. Restart GradeGuard with Stop-Local.cmd and Start-Local.cmd.'
+    return
+}
+
 $env:JAVA_HOME = $JavaHome
 $env:JRE_HOME = $JavaHome
 $env:CATALINA_HOME = $TomcatHome
@@ -76,6 +87,9 @@ if ($Local) {
         & "$MySqlHome\bin\mysql.exe" --defaults-file=./owner.cnf --database=grade_guard `
             --execute='SELECT log_id FROM access_log LIMIT 0'
         if ($LASTEXITCODE -ne 0) { throw 'The local grade_guard database is unavailable.' }
+        & "$MySqlHome\bin\mysql.exe" --defaults-file=./owner.cnf --database=grade_guard `
+            --execute='source ../../grade-system/sql/07_log_analysis.sql'
+        if ($LASTEXITCODE -ne 0) { throw 'Could not initialize the local analysis table.' }
     } finally {
         Pop-Location
     }
@@ -102,5 +116,13 @@ if ($Local) {
 }
 $config.Save($serverConfig)
 Copy-Item -LiteralPath $war -Destination "$env:CATALINA_BASE\webapps\grade-guard.war"
+if (!$env:DEEPSEEK_API_KEY -and (Test-Path -LiteralPath $deepSeekPath)) {
+    try {
+        $savedKey = Get-Content -LiteralPath $deepSeekPath | ConvertTo-SecureString
+        $env:DEEPSEEK_API_KEY = [System.Net.NetworkCredential]::new('', $savedKey).Password
+    } catch {
+        Write-Warning 'Cannot load the DeepSeek key for this Windows user. Run Configure-DeepSeek.cmd again.'
+    }
+}
 Write-Host 'GradeGuard: http://127.0.0.1:8081/grade-guard/login'
 & "$TomcatHome\bin\catalina.bat" run

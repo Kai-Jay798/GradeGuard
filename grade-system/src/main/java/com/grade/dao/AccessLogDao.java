@@ -41,6 +41,12 @@ public class AccessLogDao {
         return rows.isEmpty() ? null : rows.get(0);
     }
 
+    public List<Map<String, Object>> findForAnalysis(List<Long> ids) {
+        return named.queryForList("SELECT " + LOG_FIELDS + ", session_ref FROM access_log "
+                + "WHERE log_id IN (:ids) AND started_at >= CURRENT_TIMESTAMP(3) - INTERVAL 30 DAY "
+                + "ORDER BY started_at, log_id", Collections.singletonMap("ids", ids));
+    }
+
     public AccessLogPage search(AccessLogQuery query) {
         Map<String, Object> params = new HashMap<>(query.filters);
         params.put("snapshot", query.snapshot);

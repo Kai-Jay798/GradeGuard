@@ -11,7 +11,8 @@
   <link rel="stylesheet" href="${pageContext.request.contextPath}/static/css/style.css">
   <link rel="stylesheet" href="${pageContext.request.contextPath}/static/css/access-logs.css">
 </head>
-<body>
+<body class="audit-page">
+<c:set var="localAssetsOnly" value="${true}" scope="request"/>
 <jsp:include page="/WEB-INF/views/header.jsp"/>
 <%@ include file="access_log_labels.jspf" %>
 <c:url value="/admin/access-logs" var="logUrl"/>
@@ -22,6 +23,7 @@
       <p>近 30 天 · 北京时间 · 结束时间包含所选分钟</p>
     </div>
     <div class="audit-actions">
+      <a href="${logUrl}/analysis/history" class="btn btn-outline-primary">分析记录</a>
       <a href="${logUrl}/statistics" class="btn btn-outline-primary">日志统计</a>
       <button type="submit" class="btn btn-outline-primary" form="filters">刷新记录</button>
     </div>
@@ -110,15 +112,31 @@
     </div>
   </div>
   <c:if test="${empty filterError}">
+  <form method="get" id="analysis-selection" action="${logUrl}/analysis" data-limit="${analysisLimit}">
+    <c:forEach items="${listParams}" var="paramEntry">
+      <input type="hidden" name="${paramEntry.key}" value="${fn:escapeXml(paramEntry.value)}">
+    </c:forEach>
+    <c:if test="${not empty logPage.rows}">
+      <div class="analysis-bar">
+        <label><input type="checkbox" id="select-page">
+          <c:choose>
+            <c:when test="${fn:length(logPage.rows) > analysisLimit}">选中前 ${analysisLimit} 条</c:when>
+            <c:otherwise>全选本页</c:otherwise>
+          </c:choose>
+        </label>
+        <span aria-live="polite" id="selection-count">已选 0 / ${analysisLimit} 条</span>
+        <button class="btn btn-primary" type="submit" disabled>智能分析</button>
+      </div>
+    </c:if>
   <div class="audit-table">
     <table class="table table-hover align-middle text-nowrap mb-0">
       <thead class="table-light">
-        <tr><th>编号</th><th>请求时间</th><th>来源标识</th><th>角色</th><th>方法</th><th>协议</th><th>路径</th>
+        <tr><th>选择</th><th>编号</th><th>请求时间</th><th>来源标识</th><th>角色</th><th>方法</th><th>协议</th><th>路径</th>
           <th>HTTP 状态</th><th>处理结果</th><th class="text-end">耗时 (ms)</th></tr>
       </thead>
       <tbody>
         <c:if test="${empty logPage.rows}">
-          <tr><td colspan="10" class="text-center py-4">没有符合条件的访问记录。<a href="${logUrl}">查看全部</a></td></tr>
+          <tr><td colspan="11" class="text-center py-4">没有符合条件的访问记录。<a href="${logUrl}">查看全部</a></td></tr>
         </c:if>
         <c:forEach items="${logPage.rows}" var="entry">
           <c:url value="/admin/access-logs/${entry.log_id}" var="detailUrl">
@@ -127,6 +145,7 @@
             </c:forEach>
           </c:url>
           <tr id="log-${entry.log_id}">
+            <td><input type="checkbox" name="id" value="${entry.log_id}" aria-label="选择日志 #${entry.log_id}"></td>
             <td><a class="audit-detail-link" href="${fn:escapeXml(detailUrl)}">#${entry.log_id} 详情</a></td>
             <td><fmt:formatDate value="${entry.started_at}" pattern="MM-dd HH:mm:ss" timeZone="Asia/Shanghai"/></td>
             <td>
@@ -147,6 +166,7 @@
       </tbody>
     </table>
   </div>
+  </form>
   <c:if test="${logPage.total > 0}">
     <form method="get" action="${logUrl}" class="audit-pages" aria-label="日志分页">
       <c:forEach items="${filters}" var="filter">
@@ -168,6 +188,7 @@
   </c:if>
   </c:if>
 </main>
+<script src="${pageContext.request.contextPath}/static/js/log-analysis.js"></script>
 <script>
   document.querySelectorAll('.audit-source').forEach(button => {
     button.addEventListener('click', () => {

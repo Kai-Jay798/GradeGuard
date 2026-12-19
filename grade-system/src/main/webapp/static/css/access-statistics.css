@@ -8,31 +8,6 @@
     background: #f3f6fb;
 }
 
-/* 统计页的共用导航使用本地样式，窄屏时直接换行。 */
-.statistics-page .navbar { background: #164cbb; color: white; }
-.statistics-page .navbar .container {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 6px 32px;
-    max-width: 1380px;
-    padding-block: 11px;
-}
-.statistics-page .navbar-toggler { display: none; }
-.statistics-page .navbar-brand { font-size: 18px; font-weight: 650; }
-.statistics-page .navbar-collapse, .statistics-page .navbar-nav {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 6px 22px;
-    list-style: none;
-    font-size: 14px;
-}
-.statistics-page .navbar-collapse { flex: 1; }
-.statistics-page .navbar-text { margin-left: auto; }
-.statistics-page .navbar a { color: white; }
-.statistics-page .navbar .btn { border: 1px solid #ffffff80; padding: 4px 12px; }
-.statistics-page footer { padding: 12px 0 20px; text-align: center; color: var(--muted); }
 .statistics-page .audit-log { color: var(--ink); padding-block: 22px; }
 .statistics-page .btn-primary { background: var(--blue); border: 1px solid var(--blue); }
 .statistics-page .btn-primary:hover { background: #174cb5; text-decoration: none; }
@@ -196,15 +171,6 @@
     .role-row { padding-block: 4px; }
 }
 @media (max-width: 700px) {
-    .statistics-page .navbar .container {
-        display: grid;
-        grid-template-columns: auto minmax(0, 1fr) auto;
-        column-gap: 14px;
-        padding-inline: 12px;
-    }
-    .statistics-page .navbar-collapse { display: contents; }
-    .statistics-page .navbar-nav { grid-column: 1 / -1; grid-row: 2; gap: 16px; }
-    .statistics-page .navbar-text { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .stat-charts { grid-template-columns: minmax(0, 1fr); }
     .role-chart { flex-direction: row; min-height: 140px; }
     .role-row { padding-block: 6px; }

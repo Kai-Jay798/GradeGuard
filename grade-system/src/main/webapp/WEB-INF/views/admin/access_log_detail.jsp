@@ -11,7 +11,8 @@
   <link rel="stylesheet" href="${pageContext.request.contextPath}/static/css/style.css">
   <link rel="stylesheet" href="${pageContext.request.contextPath}/static/css/access-logs.css">
 </head>
-<body>
+<body class="audit-page">
+<c:set var="localAssetsOnly" value="${true}" scope="request"/>
 <jsp:include page="/WEB-INF/views/header.jsp"/>
 <%@ include file="access_log_labels.jspf" %>
 <c:url value="/admin/access-logs" var="backUrl">
@@ -29,7 +30,18 @@
       <h1>访问日志详情<c:if test="${not empty entry}"> #${entry.log_id}</c:if></h1>
       <c:if test="${not empty entry}"><p>${started}（北京时间）</p></c:if>
     </div>
-    <a class="btn btn-outline-primary" href="${fn:escapeXml(backUrl)}">返回访问日志</a>
+    <div class="audit-actions">
+      <a class="btn btn-outline-primary" href="${fn:escapeXml(backUrl)}">返回访问日志</a>
+      <c:if test="${not empty entry}">
+        <c:url value="/admin/access-logs/analysis" var="analysisUrl">
+          <c:param name="id" value="${entry.log_id}"/>
+          <c:forEach items="${listParams}" var="item">
+            <c:param name="${item.key}" value="${item.value}"/>
+          </c:forEach>
+        </c:url>
+        <a class="btn btn-primary" href="${fn:escapeXml(analysisUrl)}">智能分析</a>
+      </c:if>
+    </div>
   </div>
   <c:choose>
     <c:when test="${not empty detailError}">
