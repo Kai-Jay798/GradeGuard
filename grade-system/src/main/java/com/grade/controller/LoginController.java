@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpSession;
+import java.util.UUID;
 
 /**
  * 登录控制器
@@ -68,6 +69,7 @@ public class LoginController {
             if (admin != null) {
                 session.setAttribute("LOGIN_USER", admin);
                 session.setAttribute("ROLE", "admin");
+                session.setAttribute("passwordResetToken", UUID.randomUUID().toString());
                 request.setAttribute(AccessLogFilter.RESULT, "LOGIN_SUCCESS");
                 return "redirect:/admin/dashboard";
             }

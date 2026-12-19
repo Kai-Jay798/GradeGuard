@@ -187,12 +187,6 @@ public class AdminDao {
         return jdbcTemplate.update(sql, studentId);
     }
 
-    public int resetPassword(int studentId) {
-        String defaultPwd = SecurityUtil.encryptPassword(java.util.Objects.requireNonNull(System.getenv("GRADEGUARD_RESET_PASSWORD")));
-        String sql = "UPDATE student SET password = ? WHERE student_id = ?";
-        return jdbcTemplate.update(sql, defaultPwd, studentId);
-    }
-
     // ===== GradeConfig =====
 
     public List<GradeConfig> findAllGradeConfigs() {

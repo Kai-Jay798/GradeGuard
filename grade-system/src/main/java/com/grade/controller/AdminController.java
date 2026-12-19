@@ -251,6 +251,10 @@ public class AdminController {
     @PostMapping("/student/save")
     public String saveStudent(HttpSession session, Student student, RedirectAttributes ra) {
         int adminId = checkAdminRole(session);
+        if (!validInitialPassword(student.getPassword())) {
+            ra.addFlashAttribute("error", "请设置至少 6 位的初始密码");
+            return "redirect:/admin/students";
+        }
         try {
             adminService.saveStudent(student, adminId);
             ra.addFlashAttribute("msg", "学生添加成功");
@@ -268,12 +272,31 @@ public class AdminController {
         return "redirect:/admin/students";
     }
 
-    @GetMapping("/student/reset-pwd/{id}")
-    public String resetPassword(@PathVariable int id, HttpSession session, RedirectAttributes ra) {
+    private static boolean validInitialPassword(String password) {
+        return password != null && password.length() >= 6 && !password.trim().isEmpty();
+    }
+
+    @PostMapping("/{accountType:student|teacher}/reset-pwd/{id}")
+    public String resetPassword(@PathVariable String accountType, @PathVariable int id,
+                                @RequestParam String resetToken, @RequestParam String newPassword,
+                                @RequestParam String confirmPassword, HttpSession session, RedirectAttributes ra) {
         int adminId = checkAdminRole(session);
-        adminService.resetPassword(id, adminId);
-        ra.addFlashAttribute("msg", "密码已重置");
-        return "redirect:/admin/students";
+        boolean student = "student".equals(accountType);
+        String redirect = student ? "redirect:/admin/students" : "redirect:/admin/teachers";
+        if (!resetToken.equals(session.getAttribute("passwordResetToken"))) {
+            ra.addFlashAttribute("error", "请重新登录后重试");
+        } else if (!validInitialPassword(newPassword) || !newPassword.equals(confirmPassword)) {
+            ra.addFlashAttribute("error", "请两次输入相同的新密码，至少 6 位");
+        } else {
+            int updated = student ? adminService.resetPassword(id, adminId, newPassword)
+                    : adminService.resetTeacherPassword(id, adminId, newPassword);
+            if (updated == 1) {
+                ra.addFlashAttribute("msg", "密码已重置");
+            } else {
+                ra.addFlashAttribute("error", "账号不存在或密码未变更");
+            }
+        }
+        return redirect;
     }
 
     // ===== Teachers =====
@@ -289,6 +312,10 @@ public class AdminController {
     @PostMapping("/teacher/save")
     public String saveTeacher(HttpSession session, Teacher teacher, RedirectAttributes ra) {
         int adminId = checkAdminRole(session);
+        if (!validInitialPassword(teacher.getPassword())) {
+            ra.addFlashAttribute("error", "请设置至少 6 位的初始密码");
+            return "redirect:/admin/teachers";
+        }
         try {
             adminService.saveTeacher(teacher, adminId);
             ra.addFlashAttribute("msg", "教师添加成功");
@@ -311,14 +338,6 @@ public class AdminController {
         int adminId = checkAdminRole(session);
         adminService.deleteTeacher(id, adminId);
         ra.addFlashAttribute("msg", "教师删除成功");
-        return "redirect:/admin/teachers";
-    }
-
-    @GetMapping("/teacher/reset-pwd/{id}")
-    public String resetTeacherPassword(@PathVariable int id, HttpSession session, RedirectAttributes ra) {
-        int adminId = checkAdminRole(session);
-        adminService.resetTeacherPassword(id, adminId);
-        ra.addFlashAttribute("msg", "密码已重置");
         return "redirect:/admin/teachers";
     }
 

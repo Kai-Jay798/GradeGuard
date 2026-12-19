@@ -117,6 +117,12 @@ if ($Local) {
 }
 $config.Save($serverConfig)
 Copy-Item -LiteralPath $war -Destination "$env:CATALINA_BASE\webapps\grade-guard.war"
+$legacySaltPath = Join-Path $PSScriptRoot '.runtime\legacy-salt.dpapi'
+if (!$env:GRADEGUARD_LEGACY_SALT -and (Test-Path -LiteralPath $legacySaltPath)) {
+    Import-Module Microsoft.PowerShell.Security
+    $legacySalt = Get-Content -LiteralPath $legacySaltPath | ConvertTo-SecureString
+    $env:GRADEGUARD_LEGACY_SALT = [System.Net.NetworkCredential]::new('', $legacySalt).Password
+}
 if (!$env:DEEPSEEK_API_KEY -and (Test-Path -LiteralPath $deepSeekPath)) {
     try {
         $savedKey = Get-Content -LiteralPath $deepSeekPath | ConvertTo-SecureString

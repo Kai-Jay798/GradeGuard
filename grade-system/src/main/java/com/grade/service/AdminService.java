@@ -186,8 +186,10 @@ public class AdminService {
         return archive.withActor("admin", adminId, () -> adminDao.deleteStudent(id));
     }
 
-    public int resetPassword(int studentId, int adminId) {
-        return archive.withActor("admin", adminId, () -> adminDao.resetPassword(studentId));
+    public int resetPassword(int studentId, int adminId, String password) {
+        Student student = studentDao.findById(studentId);
+        if (student == null || SecurityUtil.verifyPassword(password, student.getPassword())) return 0;
+        return archive.withActor("admin", adminId, () -> studentDao.updatePassword(studentId, password));
     }
 
     // ===== Teacher CRUD =====
@@ -203,8 +205,10 @@ public class AdminService {
         return archive.withActor("admin", adminId, () -> teacherDao.delete(id));
     }
 
-    public int resetTeacherPassword(int teacherId, int adminId) {
-        return archive.withActor("admin", adminId, () -> teacherDao.resetPassword(teacherId));
+    public int resetTeacherPassword(int teacherId, int adminId, String password) {
+        Teacher teacher = teacherDao.findById(teacherId);
+        if (teacher == null || SecurityUtil.verifyPassword(password, teacher.getPassword())) return 0;
+        return archive.withActor("admin", adminId, () -> teacherDao.updatePassword(teacherId, password));
     }
 
     // ===== Course CRUD =====

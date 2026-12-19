@@ -6,6 +6,7 @@
   <jsp:attribute name="fields">
     <label>学号<input name="studentNo" required></label>
     <label>姓名<input name="name" required></label>
+    <label>初始密码<input type="password" name="password" autocomplete="new-password" minlength="6" required></label>
     <label>性别<select name="gender"><option value="M">男</option><option value="F">女</option></select></label>
     <label>班级
       <select name="classId" required>
@@ -27,7 +28,7 @@
         <td><c:out value="${s.majorName}"/></td>
         <td><c:out value="${s.collegeName}"/></td>
         <td class="row-actions">
-          <a href="${pageContext.request.contextPath}/admin/student/reset-pwd/${s.studentId}" data-confirm="确认将该学生的密码重置为初始密码？">重置密码</a>
+          <button type="button" data-reset-id="${s.studentId}" aria-haspopup="dialog">重置密码</button>
           <a class="text-danger" href="${pageContext.request.contextPath}/admin/student/delete/${s.studentId}" data-confirm="确认删除该学生？">删除</a>
         </td>
       </tr>

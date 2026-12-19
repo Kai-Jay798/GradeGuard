@@ -22,6 +22,23 @@ document.querySelectorAll('[data-confirm]').forEach(link => {
     });
 });
 
+const resetDialog = document.getElementById('resetDialog');
+if (resetDialog) {
+    const form = resetDialog.querySelector('form');
+    document.querySelectorAll('[data-reset-id]').forEach(button => {
+        button.addEventListener('click', () => {
+            document.getElementById('resetLogin').textContent = button.closest('tr').cells[0].textContent;
+            form.action = form.dataset.resetUrl + button.dataset.resetId;
+            resetDialog.showModal();
+        });
+    });
+    document.getElementById('cancelReset').addEventListener('click', () => resetDialog.close());
+    resetDialog.addEventListener('close', () => {
+        form.reset();
+        form.elements.confirmPassword.setCustomValidity('');
+    });
+}
+
 const confirmation = document.getElementById('confirmPwd');
 if (confirmation) {
     const password = document.getElementById('newPwd');

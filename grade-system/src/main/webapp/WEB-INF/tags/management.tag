@@ -43,4 +43,18 @@
       </div>
     </form>
   </dialog>
+  <c:if test="${endpoint == 'student' or endpoint == 'teacher'}">
+    <dialog class="edit-dialog" id="resetDialog" aria-labelledby="resetTitle">
+      <h2 id="resetTitle">重置${entity}密码 · <span id="resetLogin"></span></h2>
+      <form method="post" class="form-stack" data-reset-url="<c:url value='/admin/${endpoint}/reset-pwd/'/>">
+        <input type="hidden" name="resetToken" value="<c:out value='${sessionScope.passwordResetToken}'/>">
+        <label>新密码<input id="newPwd" type="password" name="newPassword" autocomplete="new-password" minlength="6" required autofocus></label>
+        <label>确认新密码<input id="confirmPwd" type="password" name="confirmPassword" autocomplete="new-password" minlength="6" required></label>
+        <div class="page-actions">
+          <button class="btn" type="button" id="cancelReset">取消</button>
+          <button class="btn btn-primary" type="submit">确认重置</button>
+        </div>
+      </form>
+    </dialog>
+  </c:if>
 </gg:page>

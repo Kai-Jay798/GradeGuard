@@ -86,7 +86,9 @@
 .records :is(th, td):last-child { text-align: right; }
 .records tbody tr:hover { background: #f8faff; }
 .records .row-actions { white-space: nowrap; }
-.row-actions a + a { margin-left: 14px; }
+.row-actions button { border: 0; background: none; padding: 0; color: #1557b6; }
+.row-actions button:hover { text-decoration: underline; }
+.row-actions :is(a, button) + a { margin-left: 14px; }
 .records td.stat-empty { padding: 36px 8px; text-align: center; }
 .records .score { font-weight: 650; }
 .records .failed { background: #fff7f8; }
@@ -162,7 +164,7 @@
     .records.labelled .row-actions { align-self: end; display: flex; justify-content: flex-end; }
     .records.labelled .row-actions::before { display: none; }
     .records.labelled .row-actions:nth-child(odd), .records.labelled .stat-empty { grid-column: 1 / -1; }
-    .records.labelled .row-actions a { padding-block: 7px; }
+    .records.labelled .row-actions :is(a, button) { padding-block: 7px; }
     .records.labelled .stat-empty { text-align: center; }
     .records.labelled .grade-label { white-space: normal; }
     .records.labelled .grade-label::before { flex-shrink: 0; }

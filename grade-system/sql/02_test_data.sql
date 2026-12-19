@@ -3,7 +3,19 @@
 -- ============================================
 
 USE grade_guard;
--- 此历史版本需先在当前会话设置 @demo_password 和 @legacy_salt，后者对应 GRADEGUARD_LEGACY_SALT。
+-- 仅用于空库。密码只保存在当前连接的临时内存表中，导入结束时显示一次。
+CREATE TEMPORARY TABLE demo_accounts (
+    login_name VARCHAR(20) PRIMARY KEY,
+    account_role VARCHAR(10) NOT NULL,
+    display_name VARCHAR(50) NOT NULL,
+    gender CHAR(1),
+    class_id INT,
+    title VARCHAR(50),
+    college_id INT,
+    initial_password CHAR(32)
+) ENGINE=MEMORY;
+
+START TRANSACTION;
 
 -- 成绩等级配置
 INSERT INTO grade_config (grade_level, min_score, max_score, gpa, description) VALUES
@@ -42,31 +54,47 @@ INSERT INTO class_info (class_name, major_id, grade_year) VALUES
 ('英语231', 6, 2023),
 ('会计231', 9, 2023);
 
--- 学生
-INSERT INTO student (student_no, name, gender, password, class_id, phone, email) VALUES
-('demo-s01', '示例学生01', 'M', MD5(CONCAT(@demo_password, @legacy_salt)), 1, NULL, NULL),
-('demo-s02', '示例学生02', 'F', MD5(CONCAT(@demo_password, @legacy_salt)), 1, NULL, NULL),
-('demo-s03', '示例学生03', 'M', MD5(CONCAT(@demo_password, @legacy_salt)), 1, NULL, NULL),
-('demo-s04', '示例学生04', 'M', MD5(CONCAT(@demo_password, @legacy_salt)), 2, NULL, NULL),
-('demo-s05', '示例学生05', 'F', MD5(CONCAT(@demo_password, @legacy_salt)), 2, NULL, NULL),
-('demo-s06', '示例学生06', 'M', MD5(CONCAT(@demo_password, @legacy_salt)), 2, NULL, NULL),
-('demo-s07', '示例学生07', 'F', MD5(CONCAT(@demo_password, @legacy_salt)), 3, NULL, NULL),
-('demo-s08', '示例学生08', 'M', MD5(CONCAT(@demo_password, @legacy_salt)), 3, NULL, NULL),
-('demo-s09', '示例学生09', 'F', MD5(CONCAT(@demo_password, @legacy_salt)), 3, NULL, NULL),
-('demo-s10', '示例学生10', 'M', MD5(CONCAT(@demo_password, @legacy_salt)), 4, NULL, NULL),
-('demo-s11', '示例学生11', 'M', MD5(CONCAT(@demo_password, @legacy_salt)), 5, NULL, NULL),
-('demo-s12', '示例学生12', 'F', MD5(CONCAT(@demo_password, @legacy_salt)), 5, NULL, NULL),
-('demo-s13', '示例学生13', 'M', MD5(CONCAT(@demo_password, @legacy_salt)), 6, NULL, NULL),
-('demo-s14', '示例学生14', 'F', MD5(CONCAT(@demo_password, @legacy_salt)), 6, NULL, NULL),
-('demo-s15', '示例学生15', 'M', MD5(CONCAT(@demo_password, @legacy_salt)), 7, NULL, NULL);
+INSERT INTO demo_accounts (login_name, account_role, display_name, gender, class_id) VALUES
+('demo-s01', 'student', '示例学生01', 'M', 1),
+('demo-s02', 'student', '示例学生02', 'F', 1),
+('demo-s03', 'student', '示例学生03', 'M', 1),
+('demo-s04', 'student', '示例学生04', 'M', 2),
+('demo-s05', 'student', '示例学生05', 'F', 2),
+('demo-s06', 'student', '示例学生06', 'M', 2),
+('demo-s07', 'student', '示例学生07', 'F', 3),
+('demo-s08', 'student', '示例学生08', 'M', 3),
+('demo-s09', 'student', '示例学生09', 'F', 3),
+('demo-s10', 'student', '示例学生10', 'M', 4),
+('demo-s11', 'student', '示例学生11', 'M', 5),
+('demo-s12', 'student', '示例学生12', 'F', 5),
+('demo-s13', 'student', '示例学生13', 'M', 6),
+('demo-s14', 'student', '示例学生14', 'F', 6),
+('demo-s15', 'student', '示例学生15', 'M', 7);
 
--- 教师
-INSERT INTO teacher (username, name, password, title, college_id, phone) VALUES
-('demo-t01', '示例教师01', MD5(CONCAT(@demo_password, @legacy_salt)), '教授', 1, NULL),
-('demo-t02', '示例教师02', MD5(CONCAT(@demo_password, @legacy_salt)), '副教授', 1, NULL),
-('demo-t03', '示例教师03', MD5(CONCAT(@demo_password, @legacy_salt)), '讲师', 2, NULL),
-('demo-t04', '示例教师04', MD5(CONCAT(@demo_password, @legacy_salt)), '教授', 3, NULL),
-('demo-t05', '示例教师05', MD5(CONCAT(@demo_password, @legacy_salt)), '讲师', 4, NULL);
+INSERT INTO demo_accounts (login_name, account_role, display_name, title, college_id) VALUES
+('demo-t01', 'teacher', '示例教师01', '教授', 1),
+('demo-t02', 'teacher', '示例教师02', '副教授', 1),
+('demo-t03', 'teacher', '示例教师03', '讲师', 2),
+('demo-t04', 'teacher', '示例教师04', '教授', 3),
+('demo-t05', 'teacher', '示例教师05', '讲师', 4);
+
+INSERT INTO demo_accounts (login_name, account_role, display_name)
+VALUES ('demo-admin', 'admin', '示例管理员');
+
+UPDATE demo_accounts SET initial_password = HEX(RANDOM_BYTES(16));
+
+-- seed$ 仅用于独立生成的 128 位随机初始凭据。按编号导入以匹配课程和成绩。
+INSERT INTO student (student_no, name, gender, password, class_id)
+SELECT login_name, display_name, gender, CONCAT('seed$', SHA2(initial_password, 256)), class_id
+FROM demo_accounts WHERE account_role = 'student' ORDER BY login_name;
+
+INSERT INTO teacher (username, name, password, title, college_id)
+SELECT login_name, display_name, CONCAT('seed$', SHA2(initial_password, 256)), title, college_id
+FROM demo_accounts WHERE account_role = 'teacher' ORDER BY login_name;
+
+INSERT INTO admin (username, password, name, role)
+SELECT login_name, CONCAT('seed$', SHA2(initial_password, 256)), display_name, 'superadmin'
+FROM demo_accounts WHERE account_role = 'admin';
 
 -- 课程
 INSERT INTO course (course_name, course_no, credit, hours, teacher_id, semester, college_id, exam_type) VALUES
@@ -92,6 +120,6 @@ INSERT INTO grade (student_id, course_id, score, exam_type) VALUES
 (10,1,79,'final'),(10,4,84,'final'),
 (11,5,94,'final'),(12,6,75,'final'),(13,7,70,'final'),(14,7,88,'final');
 
--- 管理员
-INSERT INTO admin (username, password, name, role) VALUES
-('demo-admin', MD5(CONCAT(@demo_password, @legacy_salt)), '示例管理员', 'superadmin');
+COMMIT;
+SELECT account_role, login_name, initial_password FROM demo_accounts ORDER BY login_name;
+DROP TEMPORARY TABLE demo_accounts;

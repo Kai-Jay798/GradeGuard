@@ -93,10 +93,4 @@ public class TeacherDao {
         String sql = "UPDATE teacher SET password = ? WHERE teacher_id = ?";
         return jdbcTemplate.update(sql, SecurityUtil.encryptPassword(newPassword), teacherId);
     }
-
-    public int resetPassword(int teacherId) {
-        String defaultPwd = SecurityUtil.encryptPassword(java.util.Objects.requireNonNull(System.getenv("GRADEGUARD_RESET_PASSWORD")));
-        String sql = "UPDATE teacher SET password = ? WHERE teacher_id = ?";
-        return jdbcTemplate.update(sql, defaultPwd, teacherId);
-    }
 }
