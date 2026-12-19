@@ -66,6 +66,7 @@ a:hover { text-decoration: underline; }
 }
 .btn-primary { background: var(--primary); }
 .btn-primary:hover { background: var(--primary-dark); }
+.btn-outline-primary { color: var(--primary); border: 1px solid currentColor; }
 .btn-success { background: var(--success); }
 .btn-danger { background: var(--danger); }
 .btn-warning { background: var(--warning); color: #fff; }

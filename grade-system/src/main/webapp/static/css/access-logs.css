@@ -40,6 +40,9 @@
     border-radius: 10px;
 }
 .audit-filters label { display: grid; gap: 5px; color: #344960; }
+@media (min-width: 561px) {
+    .audit-filters .audit-wide { grid-column: span 2; }
+}
 .audit-log input, .audit-log select {
     min-width: 0;
     border: 1px solid #c4cfdd;

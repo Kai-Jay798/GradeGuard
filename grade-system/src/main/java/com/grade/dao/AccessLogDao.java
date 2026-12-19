@@ -60,7 +60,13 @@ public class AccessLogDao {
         if (params.containsKey("role")) where += " AND user_role = :role";
         if (params.containsKey("method")) where += " AND http_method = :method";
         if (params.containsKey("protocol")) where += " AND protocol = :protocol";
-        if (params.containsKey("status")) where += " AND status_code = :status";
+        if (params.containsKey("route")) where += " AND route = :route";
+        if (params.containsKey("result")) where += " AND action_result = :result";
+        if (AccessLogQuery.ERROR_STATUS.equals(params.get("status"))) {
+            where += " AND status_code BETWEEN 400 AND 599";
+        } else if (params.containsKey("status")) {
+            where += " AND status_code = :status";
+        }
 
         // 翻页时沿用首次查询的最大编号，避免审计页自身的请求挤动分页。
         Map<String, Object> counts = named.queryForMap(
@@ -77,6 +83,31 @@ public class AccessLogDao {
                 "SELECT " + LOG_FIELDS + where
                 + " ORDER BY log_id DESC LIMIT :size OFFSET :offset", params);
         return new AccessLogPage(rows, total, page, pages, snapshot);
+    }
+
+    public List<Map<String, Object>> dailyStatistics(Timestamp start, Timestamp endExclusive) {
+        return jdbc.queryForList(
+                "SELECT DATE(started_at) AS log_day, COUNT(*) AS hits, MAX(log_id) AS newest, "
+                + "COUNT(DISTINCT client_ref) AS sources, SUM(status_code BETWEEN 400 AND 599) AS errors, "
+                + "ROUND(AVG(duration_ms), 1) AS avg_ms, MAX(duration_ms) AS max_ms, "
+                + "SUM(action_result = 'LOGIN_SUCCESS') AS successes, "
+                + "SUM(action_result = 'LOGIN_FAILED') AS failures "
+                + "FROM access_log WHERE started_at >= ? AND started_at < ? GROUP BY DATE(started_at)",
+                start, endExclusive);
+    }
+
+    public Map<String, Object> statisticsBreakdown(Timestamp start, Timestamp endExclusive) {
+        String range = " FROM access_log WHERE started_at >= ? AND started_at < ? ";
+        Map<String, Object> groups = new HashMap<>();
+        groups.put("statuses", jdbc.queryForList("SELECT status_code, COUNT(*) AS hits" + range
+                + "GROUP BY status_code ORDER BY hits DESC, status_code", start, endExclusive));
+        groups.put("roles", jdbc.queryForList("SELECT user_role, COUNT(*) AS hits" + range
+                + "GROUP BY user_role ORDER BY hits DESC, user_role", start, endExclusive));
+        groups.put("route", jdbc.queryForList("SELECT route, COUNT(*) AS hits" + range
+                + "GROUP BY route ORDER BY hits DESC, route LIMIT 5", start, endExclusive));
+        groups.put("client", jdbc.queryForList("SELECT client_ref AS client, COUNT(*) AS hits" + range
+                + "GROUP BY client_ref ORDER BY hits DESC, client_ref LIMIT 5", start, endExclusive));
+        return groups;
     }
 
     @Scheduled(fixedDelay = 3600000)

@@ -1,0 +1,221 @@
+.statistics-page {
+    --ink: #162e50;
+    --muted: #5d6e87;
+    --blue: #255edc;
+    --green: #087d72;
+    --red: #c03947;
+    --gap: 16px;
+    background: #f3f6fb;
+}
+
+/* 统计页的共用导航使用本地样式，窄屏时直接换行。 */
+.statistics-page .navbar { background: #164cbb; color: white; }
+.statistics-page .navbar .container {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px 32px;
+    max-width: 1380px;
+    padding-block: 11px;
+}
+.statistics-page .navbar-toggler { display: none; }
+.statistics-page .navbar-brand { font-size: 18px; font-weight: 650; }
+.statistics-page .navbar-collapse, .statistics-page .navbar-nav {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px 22px;
+    list-style: none;
+    font-size: 14px;
+}
+.statistics-page .navbar-collapse { flex: 1; }
+.statistics-page .navbar-text { margin-left: auto; }
+.statistics-page .navbar a { color: white; }
+.statistics-page .navbar .btn { border: 1px solid #ffffff80; padding: 4px 12px; }
+.statistics-page footer { padding: 12px 0 20px; text-align: center; color: var(--muted); }
+.statistics-page .audit-log { color: var(--ink); padding-block: 22px; }
+.statistics-page .btn-primary { background: var(--blue); border: 1px solid var(--blue); }
+.statistics-page .btn-primary:hover { background: #174cb5; text-decoration: none; }
+
+.stat-summary, .stat-charts { display: grid; gap: var(--gap); }
+.stat-summary { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 18px; }
+.stat-panel {
+    min-width: 0;
+    padding: 18px 22px;
+    background: white;
+    border: 1px solid #dce4f1;
+    border-radius: 14px;
+    box-shadow: 0 3px 8px #18386706;
+}
+.metric {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 3px;
+    color: var(--muted);
+    font-size: 13px;
+    overflow-wrap: anywhere;
+}
+.metric h2 { font-size: 14px; color: #465b77; font-weight: 550; }
+.metric strong { font-size: 32px; line-height: 1.35; color: var(--ink); font-weight: 650; }
+.metric small { font-size: 14px; font-weight: 500; }
+.visits { background: #2059ce; border-color: #2059ce; color: #e1ebff; }
+.visits h2, .visits strong { color: white; }
+.metric[href] h2::after { content: "↗"; float: right; font-size: 16px; }
+.metric[href]:hover { text-decoration: none; box-shadow: 0 4px 12px #1838671a; border-color: var(--blue); }
+.login-results { display: flex; gap: 0 16px; flex-wrap: wrap; }
+.login-results a { color: var(--green); }
+.errors[href] strong, .login-results a + a { color: var(--red); }
+.stat-panel a:not([href]):hover, .metric:not([href]):hover { text-decoration: none; }
+.week-heading { font-size: 19px; font-weight: 650; margin: 22px 0 12px; }
+.week-heading span, .stat-panel h3 span { font-size: 13px; font-weight: 400; color: var(--muted); }
+.week-heading span { margin-left: 8px; }
+.stat-charts { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+.stat-charts .stat-panel { grid-column: span 4; }
+.stat-charts .trend { grid-column: span 7; }
+.stat-charts .roles { grid-column: span 5; }
+.stat-panel h3 {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    font-size: 16px;
+    font-weight: 650;
+    margin-bottom: 10px;
+}
+.stat-empty { padding: 40px 0; text-align: center; color: var(--muted); }
+
+.trend-plot {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    height: 130px;
+    margin: 42px 0 30px;
+    background: linear-gradient(#e6ecf5 1px, transparent 1px) 0 0 / 100% 25%;
+    box-shadow: 0 1px #dce4f1;
+}
+.trend-plot canvas { position: absolute; width: 100%; height: 100%; pointer-events: none; }
+.trend-day { position: relative; text-align: center; color: var(--muted); font-size: 13px; }
+.trend-day span, .trend-day b { position: absolute; left: 50%; transform: translateX(-50%); }
+.trend-day span { top: calc(100% + 10px); white-space: nowrap; }
+.trend-day b { bottom: var(--level, 0%); min-width: 12px; padding-bottom: 8px; color: var(--ink); font-weight: 600; }
+.trend-day b::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    bottom: 0;
+    transform: translate(-50%, 50%);
+    width: 10px;
+    height: 10px;
+    background: white;
+    border: 2px solid var(--blue);
+    border-radius: 50%;
+}
+.trend-day[href]:hover, .trend-day[href]:focus-visible { background: #245edc0a; }
+.trend-day[href]:hover b::after, .trend-day[href]:focus-visible b::after { background: var(--blue); }
+.trend-day[href]:hover b, .trend-day:last-child span { color: var(--blue); }
+
+.role-chart, .role-ring { display: flex; align-items: center; justify-content: center; }
+.role-chart { gap: 8%; min-height: 192px; }
+.role-ring {
+    position: relative;
+    isolation: isolate;
+    flex-direction: column;
+    width: min(40%, 158px);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: #e5edf8;
+    color: var(--muted);
+    font-size: 13px;
+}
+.role-ring::before { content: ""; position: absolute; inset: 13%; border-radius: 50%; background: white; z-index: -1; }
+.role-ring strong { color: var(--ink); font-size: 22px; line-height: 1.3; }
+.role-list { flex: 1; max-width: 260px; }
+.role-row {
+    --color: #8494b1;
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    gap: 10px;
+    align-items: center;
+    padding: 7px 0;
+    color: var(--ink);
+}
+.role-row[data-role="admin"] { --color: var(--blue); }
+.role-row[data-role="teacher"] { --color: #0a998e; }
+.role-row[data-role="student"] { --color: #885bd6; }
+.role-row[data-role="anonymous"] { --color: #e59c35; }
+.role-row span:first-child::before {
+    content: "";
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    margin-right: 8px;
+    border-radius: 3px;
+    background: var(--color);
+}
+.role-row b, .role-row span:last-child, .statuses .bar-row span:last-of-type { text-align: right; }
+.role-row span:last-child, .statuses .bar-row span:last-of-type { min-width: 54px; color: var(--muted); }
+
+.bar-row {
+    --color: #4079e2;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 6px 10px;
+    padding: 7px 0;
+    font-size: 13px;
+    color: var(--ink);
+}
+.bar-row b { text-align: right; font-weight: 600; white-space: nowrap; }
+.bar-row i {
+    grid-column: 1 / -1;
+    height: 5px;
+    border-radius: 4px;
+    background: linear-gradient(to right, var(--color) var(--share), #edf1f7 var(--share));
+}
+.bar-row[data-group="2"] { --color: #0a998e; }
+.bar-row[data-group="4"] { --color: #e59c35; }
+.bar-row[data-group="5"] { --color: var(--red); }
+.ranking:last-child .bar-row { --color: #738bc6; }
+.ranking span { color: var(--muted); }
+.ranking code { font: 14px/1.45 Consolas, monospace; overflow-wrap: anywhere; }
+.stat-charts a[href]:hover { color: var(--blue); }
+
+@media (max-width: 1050px) {
+    .statistics-page { --gap: 12px; }
+    .stat-panel { padding: 16px; }
+    .role-chart { gap: 5%; }
+    .role-row { gap: 6px; font-size: 13px; }
+}
+@media (max-width: 900px) {
+    .stat-summary, .stat-charts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .stat-charts .stat-panel { grid-column: auto; }
+    .stat-charts .trend { grid-column: 1 / -1; }
+    .role-chart { flex-direction: column; gap: 10px; }
+    .role-ring { width: 118px; }
+    .role-list { width: 100%; }
+    .role-row { padding-block: 4px; }
+}
+@media (max-width: 700px) {
+    .statistics-page .navbar .container {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        column-gap: 14px;
+        padding-inline: 12px;
+    }
+    .statistics-page .navbar-collapse { display: contents; }
+    .statistics-page .navbar-nav { grid-column: 1 / -1; grid-row: 2; gap: 16px; }
+    .statistics-page .navbar-text { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .stat-charts { grid-template-columns: minmax(0, 1fr); }
+    .role-chart { flex-direction: row; min-height: 140px; }
+    .role-row { padding-block: 6px; }
+}
+@media (max-width: 480px) {
+    .statistics-page { --gap: 10px; }
+    .stat-panel { padding: 13px; }
+    .metric h2, .metric small { font-size: 13px; }
+    .metric strong { font-size: 24px; }
+    .login-results { gap: 0 10px; }
+    .trend-day { font-size: 11px; }
+    .role-ring { width: 32%; font-size: 12px; }
+    .role-ring strong { font-size: 17px; }
+}

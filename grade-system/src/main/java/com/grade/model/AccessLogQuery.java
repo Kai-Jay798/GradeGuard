@@ -13,7 +13,8 @@ import java.util.Map;
 public final class AccessLogQuery {
     private static final DateTimeFormatter MINUTE = DateTimeFormatter
             .ofPattern("uuuu-MM-dd'T'HH:mm").withResolverStyle(ResolverStyle.STRICT);
-    private static final ZoneId SHANGHAI = ZoneId.of("Asia/Shanghai");
+    public static final ZoneId SHANGHAI = ZoneId.of("Asia/Shanghai");
+    public static final String ERROR_STATUS = "4xx/5xx";
 
     public final Map<String, String> filters = new LinkedHashMap<>();
     public final Timestamp start;
@@ -23,7 +24,8 @@ public final class AccessLogQuery {
     public final long snapshot;
 
     public AccessLogQuery(Map<String, String> params) {
-        for (String key : new String[]{"from", "to", "client", "sessionRef", "role", "method", "protocol", "status"}) {
+        for (String key : new String[]{"from", "to", "client", "sessionRef", "role", "method", "protocol",
+                "status", "route", "result"}) {
             String value = params.getOrDefault(key, "").trim();
             if (!value.isEmpty()) filters.put(key, value);
         }
@@ -35,7 +37,9 @@ public final class AccessLogQuery {
         validate("client", "[0-9a-fA-F]{4,32}", "来源标识请填写开头 4 至 32 位十六进制字符。");
         validate("sessionRef", "(?i)[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}", "请填写完整的匿名会话标识。");
         validate("role", "student|teacher|admin|anonymous", "请选择有效的用户角色。");
-        validate("status", "[1-5][0-9]{2}", "HTTP 状态码应为 100 至 599 的整数。");
+        validate("status", "[1-5][0-9]{2}|" + ERROR_STATUS, "HTTP 状态码请填写 100 至 599 的整数或 4xx/5xx。");
+        validate("route", "/[a-zA-Z0-9_./{}*-]{0,149}|\\(unmapped\\)", "请填写日志中的完整路径模板。");
+        validate("result", "[A-Z][A-Z0-9_]{0,31}", "请选择有效的处理结果。");
         for (String key : new String[]{"method", "protocol"}) {
             filters.computeIfPresent(key, (name, value) -> value.toUpperCase(Locale.ROOT));
         }

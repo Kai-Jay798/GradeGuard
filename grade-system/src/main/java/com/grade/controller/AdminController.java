@@ -68,6 +68,14 @@ public class AdminController {
         return "admin/access_logs";
     }
 
+    @GetMapping("/access-logs/statistics")
+    public String accessLogStatistics(HttpSession session, HttpServletResponse response, Model model) {
+        checkAdminRole(session);
+        response.setHeader("Cache-Control", "no-store");
+        model.addAttribute("stats", adminService.getAccessLogStatistics());
+        return "admin/access_log_statistics";
+    }
+
     @GetMapping("/access-logs/{logId}")
     public String accessLogDetail(@PathVariable("logId") String logId, @RequestParam Map<String, String> params,
                                   HttpSession session, HttpServletResponse response, Model model) {

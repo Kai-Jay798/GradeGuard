@@ -21,7 +21,10 @@
       <h1>访问日志</h1>
       <p>近 30 天 · 北京时间 · 结束时间包含所选分钟</p>
     </div>
-    <button type="submit" class="btn btn-outline-primary" form="filters">刷新记录</button>
+    <div class="audit-actions">
+      <a href="${logUrl}/statistics" class="btn btn-outline-primary">日志统计</a>
+      <button type="submit" class="btn btn-outline-primary" form="filters">刷新记录</button>
+    </div>
   </div>
   <form id="filters" class="audit-filters" method="get" action="${logUrl}">
     <label>开始时间
@@ -61,7 +64,28 @@
       </datalist>
     </label>
     <label>HTTP 状态码
-      <input name="status" type="number" min="100" max="599" placeholder="例如 200" value="${fn:escapeXml(filters.status)}">
+      <input name="status" list="statuses" maxlength="7" placeholder="例如 200 或 4xx/5xx"
+             pattern="[1-5][0-9]{2}|4xx\/5xx" value="${fn:escapeXml(filters.status)}">
+      <datalist id="statuses">
+        <option value="4xx/5xx">全部异常请求</option>
+        <option value="200"></option><option value="302"></option><option value="403"></option>
+        <option value="404"></option><option value="500"></option>
+      </datalist>
+    </label>
+    <label class="audit-wide">路径模板
+      <input name="route" maxlength="150" placeholder="完整路径，例如 /admin/access-logs/{logId}"
+             value="${fn:escapeXml(filters.route)}">
+    </label>
+    <label class="audit-wide">处理结果
+      <select name="result">
+        <option value="">全部结果</option>
+        <c:if test="${not empty filters.result and empty resultLabels[filters.result]}">
+          <option selected><c:out value="${filters.result}"/></option>
+        </c:if>
+        <c:forEach items="${resultLabels}" var="result">
+          <option value="${result.key}" ${filters.result == result.key ? 'selected' : ''}>${result.value}</option>
+        </c:forEach>
+      </select>
     </label>
   </form>
   <div class="audit-summary">
